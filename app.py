@@ -4,6 +4,21 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 
+# ---------- Palet warna ----------
+ROSE = "#F9CBD6"   # rose quartz
+BLUSH = "#F2AFBC"  # blush
+WINE = "#9E182B"   # red wine
+OAT = "#F2E0D2"    # oat milk (warna dasar)
+DARK = "#5E0E1A"   # red wine versi lebih gelap, hanya untuk kontras garis grafik
+LINES = [DARK, WINE, BLUSH]
+
+plt.rcParams.update({
+    "figure.facecolor": OAT, "axes.facecolor": OAT, "savefig.facecolor": OAT,
+    "text.color": WINE, "axes.labelcolor": WINE, "axes.titlecolor": WINE,
+    "axes.edgecolor": WINE, "xtick.color": WINE, "ytick.color": WINE,
+    "axes.grid": True, "grid.color": BLUSH, "grid.alpha": 0.5, "grid.linewidth": 0.6,
+})
+
 
 # ---------- Utilitas dasar ----------
 def interp(x, xp, fp):
@@ -62,19 +77,18 @@ RULES = {
 # ---------- Inferensi Mamdani ----------
 def infer(temp, hum, n=3001):
     y = linspace(0, 3, n)
-    # 1) Fuzzifikasi
+    # 1) Fuzzification
     mu_t = {k: f(temp) for k, f in TEMP.items()}
     mu_h = {k: f(hum) for k, f in HUM.items()}
-    # 2) Evaluasi rule (AND = min)
+    # 2) Inference: AND = min, clip konsekuen, agregasi = max
     fired = []
     for (t, h), out in RULES.items():
         w = min(mu_t[t], mu_h[h])
         if w > 0:
             fired.append((t, h, out, w))
-    # 3) Implikasi (clip) dan agregasi (max)
     clipped = [[min(FAN[out](v), w) for v in y] for _, _, out, w in fired]
     agg = [max(c[i] for c in clipped) for i in range(n)] if clipped else [0.0] * n
-    # 4) Defuzzifikasi centroid
+    # 3) Defuzzification: centroid
     area = trapezoid(agg, y)
     crisp = trapezoid([agg[i] * y[i] for i in range(n)], y) / area if area > 0 else 0.0
     return {"y": y, "mu_t": mu_t, "mu_h": mu_h, "fired": fired,
@@ -86,33 +100,39 @@ def curve(f, xs):
     return [f(v) for v in xs]
 
 
+def mf_color(d, key):
+    return LINES[list(d).index(key)]
+
+
 def make_figure(temp, hum, r):
     xt, xh, y = linspace(0, 50, 501), linspace(0, 100, 1001), r["y"]
     fired, n = r["fired"], len(r["fired"])
     fig, ax = plt.subplots(n + 1, 3, figsize=(12, 2.4 * (n + 1)), squeeze=False)
     for i, (t, h, out, w) in enumerate(fired):
         for k, f in TEMP.items():
-            ax[i][0].plot(xt, curve(f, xt), lw=1, alpha=1 if k == t else 0.35)
-        ax[i][0].fill_between(xt, 0, [min(TEMP[t](v), r["mu_t"][t]) for v in xt], alpha=0.3)
-        ax[i][0].axvline(temp, color="k", ls="--")
+            ax[i][0].plot(xt, curve(f, xt), lw=2, color=mf_color(TEMP, k), alpha=1 if k == t else 0.3)
+        ax[i][0].fill_between(xt, 0, [min(TEMP[t](v), r["mu_t"][t]) for v in xt],
+                              color=mf_color(TEMP, t), alpha=0.35)
+        ax[i][0].axvline(temp, color=WINE, ls="--")
         ax[i][0].set_title(f"{t} (mu={r['mu_t'][t]:.2f})", fontsize=9)
         for k, f in HUM.items():
-            ax[i][1].plot(xh, curve(f, xh), lw=1, alpha=1 if k == h else 0.35)
-        ax[i][1].fill_between(xh, 0, [min(HUM[h](v), r["mu_h"][h]) for v in xh], alpha=0.3)
-        ax[i][1].axvline(hum, color="k", ls="--")
+            ax[i][1].plot(xh, curve(f, xh), lw=2, color=mf_color(HUM, k), alpha=1 if k == h else 0.3)
+        ax[i][1].fill_between(xh, 0, [min(HUM[h](v), r["mu_h"][h]) for v in xh],
+                              color=mf_color(HUM, h), alpha=0.35)
+        ax[i][1].axvline(hum, color=WINE, ls="--")
         ax[i][1].set_title(f"{h} (mu={r['mu_h'][h]:.2f})", fontsize=9)
         for k, f in FAN.items():
-            ax[i][2].plot(y, curve(f, y), lw=1, alpha=1 if k == out else 0.35)
-        ax[i][2].fill_between(y, 0, r["clipped"][i], color="tab:red", alpha=0.4)
+            ax[i][2].plot(y, curve(f, y), lw=2, color=mf_color(FAN, k), alpha=1 if k == out else 0.3)
+        ax[i][2].fill_between(y, 0, r["clipped"][i], color=WINE, alpha=0.45)
         ax[i][2].set_title(f"{out} (clip = min = {w:.2f})", fontsize=9)
         for a in ax[i]:
             a.set_ylim(0, 1.05)
     ax[n][0].axis("off")
     ax[n][1].axis("off")
-    ax[n][2].plot(y, r["agg"], color="tab:red")
-    ax[n][2].fill_between(y, 0, r["agg"], color="tab:red", alpha=0.4)
-    ax[n][2].axvline(r["crisp"], color="k", ls="--")
-    ax[n][2].set_title(f"Agregasi (max) & centroid = {r['crisp']:.3f}", fontsize=9)
+    ax[n][2].plot(y, r["agg"], color=WINE, lw=2)
+    ax[n][2].fill_between(y, 0, r["agg"], color=WINE, alpha=0.5)
+    ax[n][2].axvline(r["crisp"], color=DARK, ls="--")
+    ax[n][2].set_title(f"Agregasi (max) & centroid z* = {r['crisp']:.3f}", fontsize=9)
     ax[n][2].set_xlabel("Fan Speed")
     ax[n][2].set_ylim(0, 1.05)
     fig.tight_layout()
@@ -125,163 +145,66 @@ def plot_mfs():
                                 (ax[1], linspace(0, 100, 1001), HUM, "IMF Humidity", "Humidity (%)"),
                                 (ax[2], linspace(0, 3, 301), FAN, "OMF Fan Speed", "Fan Speed")]:
         for k, f in d.items():
-            a.plot(xs, curve(f, xs), label=k)
+            a.plot(xs, curve(f, xs), lw=2, color=mf_color(d, k), label=k)
         a.set_title(title, fontsize=10)
         a.set_xlabel(xl)
         a.set_ylim(0, 1.05)
-        a.legend(fontsize=8)
+        a.legend(fontsize=8, facecolor=OAT, edgecolor=BLUSH)
     fig.tight_layout()
     return fig
 
 
-PALETTE = {
-    "rose_quartz": "#F9CBD6",
-    "blush": "#F2AFBC",
-    "red_wine": "#9E182B",
-    "oat_milk": "#F2E0D2",
-    "cream_light": "#FAF2EC",
-    "ink_dark": "#4A151E",
-}
-
-
+# ====================== UI ======================
 st.set_page_config(page_title="Fuzzy AC Fan Speed", layout="wide")
 
-st.markdown(f"""
-<style>
-    .stApp {{
-        background-color: {PALETTE["oat_milk"]};
-        color: {PALETTE["ink_dark"]};
-    }}
+st.markdown(
+    f'<style>\n'
+    f'.stApp, [data-testid="stHeader"] {{ background: {OAT}; }}\n'
+    f'.stApp, .stApp p, .stApp label, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4,\n'
+    f'[data-testid="stCaptionContainer"], [data-testid="stMarkdownContainer"] {{ color: {WINE}; }}\n'
+    f'[data-testid="stSidebar"] {{ background: {ROSE}; }}\n'
+    f'[data-testid="stMetric"] {{ background: {ROSE}; border: 1px solid {BLUSH}; border-radius: 28px; padding: 14px 22px; }}\n'
+    f'[data-testid="stMetricValue"], [data-testid="stMetricLabel"] {{ color: {WINE}; }}\n'
+    f'div[data-baseweb="input"], div[data-baseweb="base-input"] {{ background: {OAT}; border-radius: 999px; }}\n'
+    f'div[data-baseweb="input"] {{ border: 1px solid {WINE}; }}\n'
+    f'div[data-baseweb="input"] input {{ color: {WINE}; background: transparent; }}\n'
+    f'[data-testid="stNumberInputStepUp"], [data-testid="stNumberInputStepDown"] {{ background: {BLUSH}; color: {WINE}; }}\n'
+    f'button[data-baseweb="tab"] {{ color: {WINE}; border-radius: 999px; padding: 6px 18px; }}\n'
+    f'button[data-baseweb="tab"][aria-selected="true"] {{ background: {BLUSH}; font-weight: 600; }}\n'
+    f'div[data-baseweb="tab-highlight"] {{ background: {WINE}; }}\n'
+    f'div[data-baseweb="tab-border"] {{ background: {BLUSH}; }}\n'
+    f'table.ft {{ width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid {WINE}; border-radius: 16px; overflow: hidden; margin-bottom: 12px; }}\n'
+    f'table.ft th {{ background: {WINE}; color: {OAT}; padding: 8px 12px; text-align: left; }}\n'
+    f'table.ft td {{ background: {ROSE}; color: {WINE}; padding: 8px 12px; border-top: 1px solid {BLUSH}; }}\n'
+    f'table.ft tr:nth-child(even) td {{ background: {OAT}; }}\n'
+    f'</style>\n',
+    unsafe_allow_html=True)
 
-    header[data-testid="stHeader"] {{
-        background-color: {PALETTE["oat_milk"]};
-    }}
 
-    section[data-testid="stSidebar"] {{
-        background-color: {PALETTE["rose_quartz"]};
-        border-right: 2px solid {PALETTE["blush"]};
-    }}
-    section[data-testid="stSidebar"] * {{
-        color: {PALETTE["ink_dark"]};
-    }}
+def html_table(rows):
+    cols = list(rows[0].keys())
+    head = "".join(f"<th>{c}</th>" for c in cols)
+    body = "".join("<tr>" + "".join(f"<td>{r[c]}</td>" for c in cols) + "</tr>" for r in rows)
+    st.markdown(f'<table class="ft"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>',
+                unsafe_allow_html=True)
 
-    h1, h2, h3 {{
-        color: {PALETTE["red_wine"]} !important;
-        font-weight: 700 !important;
-    }}
-    .stCaption, [data-testid="stCaptionContainer"] {{
-        color: #7A2E3A !important;
-    }}
-
-    div[data-testid="stNumberInput"] input {{
-        background-color: {PALETTE["cream_light"]} !important;
-        color: {PALETTE["red_wine"]} !important;
-        border: 1.5px solid {PALETTE["blush"]} !important;
-        border-radius: 10px !important;
-        font-weight: 600 !important;
-    }}
-    div[data-testid="stNumberInput"] button {{
-        background-color: {PALETTE["blush"]} !important;
-        color: {PALETTE["red_wine"]} !important;
-        border: none !important;
-    }}
-    div[data-testid="stNumberInput"] button:hover {{
-        background-color: {PALETTE["red_wine"]} !important;
-        color: {PALETTE["cream_light"]} !important;
-    }}
-
-    div[data-testid="stMetric"] {{
-        background-color: {PALETTE["rose_quartz"]};
-        border: 1.5px solid {PALETTE["blush"]};
-        border-left: 6px solid {PALETTE["red_wine"]};
-        padding: 16px 20px;
-        border-radius: 16px;
-        box-shadow: 0 4px 12px rgba(158, 24, 43, 0.08);
-    }}
-    div[data-testid="stMetricLabel"] p {{
-        color: {PALETTE["ink_dark"]} !important;
-        font-weight: 600 !important;
-        font-size: 0.92rem !important;
-    }}
-    div[data-testid="stMetricValue"] {{
-        color: {PALETTE["red_wine"]} !important;
-        font-weight: 800 !important;
-    }}
-
-    button[data-baseweb="tab"] {{
-        background-color: {PALETTE["rose_quartz"]} !important;
-        color: {PALETTE["ink_dark"]} !important;
-        border-radius: 12px 12px 0 0 !important;
-        border: 1px solid {PALETTE["blush"]} !important;
-        margin-right: 6px !important;
-        padding: 8px 18px !important;
-        font-weight: 600 !important;
-    }}
-    button[data-baseweb="tab"][aria-selected="true"] {{
-        background-color: {PALETTE["red_wine"]} !important;
-        color: {PALETTE["oat_milk"]} !important;
-        border-color: {PALETTE["red_wine"]} !important;
-    }}
-    div[data-baseweb="tab-highlight"] {{
-        background-color: {PALETTE["red_wine"]} !important;
-    }}
-
-    div[data-testid="stDataFrame"] {{
-        background-color: {PALETTE["cream_light"]};
-        border: 1.5px solid {PALETTE["blush"]};
-        border-radius: 12px;
-        padding: 4px;
-    }}
-
-    div[data-testid="stMarkdownContainer"] .katex-display {{
-        background-color: {PALETTE["rose_quartz"]};
-        border: 1.5px solid {PALETTE["blush"]};
-        border-radius: 14px;
-        padding: 16px;
-        color: {PALETTE["red_wine"]};
-    }}
-</style>
-""", unsafe_allow_html=True)
 
 st.title("Fuzzy Logic Controller: Fan Speed AC")
-st.caption("Mamdani max–min inference • defuzzifikasi centroid")
+st.caption("Mamdani max–min inference • defuzzifikasi centroid • Fundamentals of Intelligent Systems")
 
 with st.sidebar:
-    st.header("Input Parameter")
-    temp = st.number_input(
-        "Temperature (°C)",
-        min_value=0.0,
-        max_value=50.0,
-        value=32.9,
-        step=0.1,
-        format="%.1f",
-    )
-    hum = st.number_input(
-        "Humidity (%)",
-        min_value=0.0,
-        max_value=100.0,
-        value=64.0,
-        step=1.0,
-        format="%.1f",
-    )
-    st.markdown("---")
-    st.markdown("**Rule Base**")
-    st.dataframe(
-        [{"Temp \\ Hum": t, **{h: RULES[(t, h)] for h in HUM}} for t in TEMP],
-        hide_index=True,
-        use_container_width=True,
-    )
+    st.header("Input")
+    temp = st.number_input("Temperature (°C)", min_value=0.0, max_value=50.0, value=32.9, step=0.1, format="%.1f")
+    hum = st.number_input("Humidity (%)", min_value=0.0, max_value=100.0, value=64.0, step=1.0, format="%.1f")
 
 res = infer(temp, hum)
 
 c1, c2, c3 = st.columns(3)
 c1.metric("Temperature", f"{temp:.1f} °C")
 c2.metric("Humidity", f"{hum:.1f} %")
-c3.metric("Fan Speed (Centroid)", f"{res['crisp']:.4f}")
+c3.metric("Fan Speed (z*)", f"{res['crisp']:.4f}")
 
-st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
-
-tab1, tab2, tab3 = st.tabs(["Proses inferensi", "Langkah perhitungan", "Membership function"])
+tab1, tab2, tab3 = st.tabs(["Grafik inferensi", "Fuzzification → Inference → Defuzzification", "Knowledge Base"])
 
 with tab1:
     if res["fired"]:
@@ -290,19 +213,22 @@ with tab1:
         st.warning("Tidak ada rule yang aktif untuk input ini.")
 
 with tab2:
-    st.subheader("1. Fuzzifikasi")
+    st.subheader("1. Fuzzification (crisp → fuzzy)")
     a, b = st.columns(2)
-    a.dataframe([{"Set": k, "mu": round(v, 4)} for k, v in res["mu_t"].items()], hide_index=True, use_container_width=True)
-    b.dataframe([{"Set": k, "mu": round(v, 4)} for k, v in res["mu_h"].items()], hide_index=True, use_container_width=True)
-    st.subheader("2. Rule aktif (AND = min)")
+    with a:
+        html_table([{"Temperature": k, "mu": f"{v:.4f}"} for k, v in res["mu_t"].items()])
+    with b:
+        html_table([{"Humidity": k, "mu": f"{v:.4f}"} for k, v in res["mu_h"].items()])
+    st.subheader("2. Inference (Mamdani: min pada AND, clip, lalu max)")
     if res["fired"]:
-        st.dataframe(
-            [{"Rule": f"IF {t} AND {h} THEN {o}", "min(mu_T, mu_H)": round(w, 4)} for t, h, o, w in res["fired"]],
-            hide_index=True,
-            use_container_width=True,
-        )
-    st.subheader("3. Agregasi (max) dan defuzzifikasi centroid")
-    st.latex(r"y^* = \frac{\int y\,\mu(y)\,dy}{\int \mu(y)\,dy} = " + f"{res['crisp']:.4f}")
+        html_table([{"Rule": f"IF {t} AND {h} THEN {o}", "min(mu_T, mu_H)": f"{w:.4f}"}
+                    for t, h, o, w in res["fired"]])
+    st.latex(r"\mu_{B^k}(y)=\max_k\left[\min\left(\mu_{A_1^k}(input(i)),\mu_{A_2^k}(input(j))\right)\right]")
+    st.subheader("3. Defuzzification (centroid)")
+    st.latex(r"z^* = \frac{\int \mu_C(z)\cdot z\,dz}{\int \mu_C(z)\,dz} = " + f"{res['crisp']:.4f}")
 
 with tab3:
+    st.subheader("Fuzzy rule sets")
+    html_table([{"Temp \\ Hum": t, **{h: RULES[(t, h)] for h in HUM}} for t in TEMP])
+    st.subheader("Membership functions")
     st.pyplot(plot_mfs())
