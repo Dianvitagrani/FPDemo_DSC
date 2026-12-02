@@ -81,6 +81,59 @@ def infer(temp, hum, n=3001):
             "clipped": clipped, "agg": agg, "crisp": crisp}
 
 
+# ---------- Grafik ----------
+def curve(f, xs):
+    return [f(v) for v in xs]
+
+
+def make_figure(temp, hum, r):
+    xt, xh, y = linspace(0, 50, 501), linspace(0, 100, 1001), r["y"]
+    fired, n = r["fired"], len(r["fired"])
+    fig, ax = plt.subplots(n + 1, 3, figsize=(12, 2.4 * (n + 1)), squeeze=False)
+    for i, (t, h, out, w) in enumerate(fired):
+        for k, f in TEMP.items():
+            ax[i][0].plot(xt, curve(f, xt), lw=1, alpha=1 if k == t else 0.35)
+        ax[i][0].fill_between(xt, 0, [min(TEMP[t](v), r["mu_t"][t]) for v in xt], alpha=0.3)
+        ax[i][0].axvline(temp, color="k", ls="--")
+        ax[i][0].set_title(f"{t} (mu={r['mu_t'][t]:.2f})", fontsize=9)
+        for k, f in HUM.items():
+            ax[i][1].plot(xh, curve(f, xh), lw=1, alpha=1 if k == h else 0.35)
+        ax[i][1].fill_between(xh, 0, [min(HUM[h](v), r["mu_h"][h]) for v in xh], alpha=0.3)
+        ax[i][1].axvline(hum, color="k", ls="--")
+        ax[i][1].set_title(f"{h} (mu={r['mu_h'][h]:.2f})", fontsize=9)
+        for k, f in FAN.items():
+            ax[i][2].plot(y, curve(f, y), lw=1, alpha=1 if k == out else 0.35)
+        ax[i][2].fill_between(y, 0, r["clipped"][i], color="tab:red", alpha=0.4)
+        ax[i][2].set_title(f"{out} (clip = min = {w:.2f})", fontsize=9)
+        for a in ax[i]:
+            a.set_ylim(0, 1.05)
+    ax[n][0].axis("off")
+    ax[n][1].axis("off")
+    ax[n][2].plot(y, r["agg"], color="tab:red")
+    ax[n][2].fill_between(y, 0, r["agg"], color="tab:red", alpha=0.4)
+    ax[n][2].axvline(r["crisp"], color="k", ls="--")
+    ax[n][2].set_title(f"Agregasi (max) & centroid = {r['crisp']:.3f}", fontsize=9)
+    ax[n][2].set_xlabel("Fan Speed")
+    ax[n][2].set_ylim(0, 1.05)
+    fig.tight_layout()
+    return fig
+
+
+def plot_mfs():
+    fig, ax = plt.subplots(1, 3, figsize=(12, 2.8))
+    for a, xs, d, title, xl in [(ax[0], linspace(0, 50, 501), TEMP, "IMF Temperature", "Temperature (°C)"),
+                                (ax[1], linspace(0, 100, 1001), HUM, "IMF Humidity", "Humidity (%)"),
+                                (ax[2], linspace(0, 3, 301), FAN, "OMF Fan Speed", "Fan Speed")]:
+        for k, f in d.items():
+            a.plot(xs, curve(f, xs), label=k)
+        a.set_title(title, fontsize=10)
+        a.set_xlabel(xl)
+        a.set_ylim(0, 1.05)
+        a.legend(fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
 PALETTE = {
     "rose_quartz": "#F9CBD6",
     "blush": "#F2AFBC",
@@ -89,114 +142,6 @@ PALETTE = {
     "cream_light": "#FAF2EC",
     "ink_dark": "#4A151E",
 }
-
-
-def style_axis(ax):
-    ax.set_facecolor(PALETTE["cream_light"])
-    ax.tick_params(colors=PALETTE["ink_dark"], labelsize=8)
-    ax.xaxis.label.set_color(PALETTE["ink_dark"])
-    ax.yaxis.label.set_color(PALETTE["ink_dark"])
-    ax.title.set_color(PALETTE["red_wine"])
-    ax.grid(True, linestyle=":", linewidth=0.6, color=PALETTE["blush"], alpha=0.8)
-    for spine in ax.spines.values():
-        spine.set_color(PALETTE["blush"])
-        spine.set_linewidth(1.0)
-
-
-def curve(f, xs):
-    return [f(v) for v in xs]
-
-
-def make_figure(temp, hum, r):
-    xt, xh, y = linspace(0, 50, 501), linspace(0, 100, 1001), r["y"]
-    fired, n = r["fired"], len(r["fired"])
-    fig, ax = plt.subplots(n + 1, 3, figsize=(12, 2.5 * (n + 1)), squeeze=False)
-    fig.patch.set_facecolor(PALETTE["oat_milk"])
-
-    curve_colors = [PALETTE["blush"], "#C96A7B", PALETTE["red_wine"]]
-
-    for i, (t, h, out, w) in enumerate(fired):
-        for idx, (k, f) in enumerate(TEMP.items()):
-            active = k == t
-            ax[i][0].plot(
-                xt, curve(f, xt),
-                color=PALETTE["red_wine"] if active else curve_colors[idx % 3],
-                lw=1.8 if active else 1.0,
-                alpha=1.0 if active else 0.45
-            )
-        ax[i][0].fill_between(
-            xt, 0, [min(TEMP[t](v), r["mu_t"][t]) for v in xt],
-            color=PALETTE["blush"], alpha=0.55
-        )
-        ax[i][0].axvline(temp, color=PALETTE["red_wine"], ls="--", lw=1.2)
-        ax[i][0].set_title(f"{t} (mu={r['mu_t'][t]:.2f})", fontsize=9, fontweight="bold")
-
-        for idx, (k, f) in enumerate(HUM.items()):
-            active = k == h
-            ax[i][1].plot(
-                xh, curve(f, xh),
-                color=PALETTE["red_wine"] if active else curve_colors[idx % 3],
-                lw=1.8 if active else 1.0,
-                alpha=1.0 if active else 0.45
-            )
-        ax[i][1].fill_between(
-            xh, 0, [min(HUM[h](v), r["mu_h"][h]) for v in xh],
-            color=PALETTE["blush"], alpha=0.55
-        )
-        ax[i][1].axvline(hum, color=PALETTE["red_wine"], ls="--", lw=1.2)
-        ax[i][1].set_title(f"{h} (mu={r['mu_h'][h]:.2f})", fontsize=9, fontweight="bold")
-
-        for idx, (k, f) in enumerate(FAN.items()):
-            active = k == out
-            ax[i][2].plot(
-                y, curve(f, y),
-                color=PALETTE["red_wine"] if active else curve_colors[idx % 3],
-                lw=1.8 if active else 1.0,
-                alpha=1.0 if active else 0.45
-            )
-        ax[i][2].fill_between(y, 0, r["clipped"][i], color=PALETTE["red_wine"], alpha=0.35)
-        ax[i][2].set_title(f"{out} (clip = min = {w:.2f})", fontsize=9, fontweight="bold")
-
-        for a in ax[i]:
-            a.set_ylim(0, 1.05)
-            style_axis(a)
-
-    ax[n][0].axis("off")
-    ax[n][1].axis("off")
-    ax[n][2].plot(y, r["agg"], color=PALETTE["red_wine"], lw=2.0)
-    ax[n][2].fill_between(y, 0, r["agg"], color=PALETTE["blush"], alpha=0.65)
-    ax[n][2].axvline(r["crisp"], color=PALETTE["red_wine"], ls="--", lw=1.5)
-    ax[n][2].set_title(f"Agregasi (max) & centroid = {r['crisp']:.3f}", fontsize=9, fontweight="bold")
-    ax[n][2].set_xlabel("Fan Speed")
-    ax[n][2].set_ylim(0, 1.05)
-    style_axis(ax[n][2])
-
-    fig.tight_layout()
-    return fig
-
-
-def plot_mfs():
-    fig, ax = plt.subplots(1, 3, figsize=(12, 3.0))
-    fig.patch.set_facecolor(PALETTE["oat_milk"])
-    line_palette = ["#D97B8D", PALETTE["red_wine"], "#7A1020"]
-
-    for a, xs, d, title, xl in [
-        (ax[0], linspace(0, 50, 501), TEMP, "IMF Temperature", "Temperature (°C)"),
-        (ax[1], linspace(0, 100, 1001), HUM, "IMF Humidity", "Humidity (%)"),
-        (ax[2], linspace(0, 3, 301), FAN, "OMF Fan Speed", "Fan Speed"),
-    ]:
-        for idx, (k, f) in enumerate(d.items()):
-            a.plot(xs, curve(f, xs), label=k, color=line_palette[idx % 3], lw=2.0)
-        a.set_title(title, fontsize=10, fontweight="bold")
-        a.set_xlabel(xl)
-        a.set_ylim(0, 1.05)
-        style_axis(a)
-        leg = a.legend(fontsize=8, facecolor=PALETTE["rose_quartz"], edgecolor=PALETTE["blush"])
-        for text in leg.get_texts():
-            text.set_color(PALETTE["ink_dark"])
-
-    fig.tight_layout()
-    return fig
 
 
 st.set_page_config(page_title="Fuzzy AC Fan Speed", layout="wide")
