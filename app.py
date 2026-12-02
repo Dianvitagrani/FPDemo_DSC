@@ -1,15 +1,11 @@
-# Fuzzy Logic Controller AC (Mamdani max-min + centroid), logika ditulis dari nol tanpa NumPy
-# Y = Fan Speed, X1 = Temperature (C), X2 = Humidity (%)
-# Jalankan: streamlit run app.py   (butuh: pip install streamlit matplotlib)
 import streamlit as st
 import matplotlib.pyplot as plt
 
-# ---------- Palet warna ----------
-ROSE = "#F9CBD6"   # rose quartz
-BLUSH = "#F2AFBC"  # blush
-WINE = "#9E182B"   # red wine
-OAT = "#F2E0D2"    # oat milk (warna dasar)
-DARK = "#5E0E1A"   # red wine versi lebih gelap, hanya untuk kontras garis grafik
+ROSE = "#F9CBD6"   
+BLUSH = "#F2AFBC"  
+WINE = "#9E182B"   
+OAT = "#F2E0D2"   
+DARK = "#5E0E1A"   
 LINES = [DARK, WINE, BLUSH]
 
 plt.rcParams.update({
