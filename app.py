@@ -4,7 +4,6 @@ Y  = Fan Speed, X1 = Temperature (C), X2 = Humidity (%)
 Jalankan: streamlit run app.py
 """
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
 import streamlit as st
 
@@ -116,11 +115,8 @@ with st.sidebar:
     temp = st.slider("Temperature (°C)", 0.0, 50.0, 32.9, 0.1)
     hum = st.slider("Humidity (%)", 0.0, 100.0, 64.0, 1.0)
     st.markdown("**Rule base**")
-    rb = pd.DataFrame(
-        [[RULES[(t, h)] for h in HUM] for t in TEMP],
-        index=list(TEMP), columns=list(HUM),
-    )
-    st.table(rb)
+    st.dataframe([{"Temp \\ Hum": t, **{h: RULES[(t, h)] for h in HUM}} for t in TEMP],
+                 hide_index=True)
 
 res = infer(temp, hum)
 
@@ -140,14 +136,12 @@ with tab1:
 with tab2:
     st.subheader("1. Fuzzifikasi")
     a, b = st.columns(2)
-    a.dataframe(pd.DataFrame({"mu": res["mu_t"]}).round(4))
-    b.dataframe(pd.DataFrame({"mu": res["mu_h"]}).round(4))
+    a.dataframe([{"Set": k, "mu": round(v, 4)} for k, v in res["mu_t"].items()], hide_index=True)
+    b.dataframe([{"Set": k, "mu": round(v, 4)} for k, v in res["mu_h"].items()], hide_index=True)
     st.subheader("2. Rule aktif (AND = min)")
     if res["fired"]:
-        st.dataframe(pd.DataFrame(
-            [{"Rule": f"IF {t} AND {h} THEN {o}",
-              "min(mu_T, mu_H)": round(w, 4)} for t, h, o, w in res["fired"]]
-        ), hide_index=True)
+        st.dataframe([{"Rule": f"IF {t} AND {h} THEN {o}", "min(mu_T, mu_H)": round(w, 4)}
+                      for t, h, o, w in res["fired"]], hide_index=True)
     st.subheader("3. Agregasi (max) dan defuzzifikasi centroid")
     st.latex(r"y^* = \frac{\int y\,\mu(y)\,dy}{\int \mu(y)\,dy} = " + f"{res['crisp']:.4f}")
 
