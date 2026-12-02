@@ -244,7 +244,7 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 st.title("Fuzzy Logic Controller: Fan Speed AC")
-st.caption("Mamdani max–min inference • defuzzifikasi centroid • EB4504 Fundamentals of Intelligent Systems")
+st.caption("Mamdani max–min inference • defuzzifikasi centroid")
 
 with st.sidebar:
     st.header("Input Parameter")
