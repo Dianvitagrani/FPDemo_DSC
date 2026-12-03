@@ -221,13 +221,13 @@ with tab1:
         html_table([{"Rule": f"IF {t} AND {h} THEN {o}", "min(mu_T, mu_H)": f"{w:.4f}"}
                     for t, h, o, w in res["fired"]])
     st.latex(r"\mu_{B^k}(y)=\max_k\left[\min\left(\mu_{A_1^k}(input(i)),\mu_{A_2^k}(input(j))\right)\right]")
-    st.subheader("3. Defuzzification (centroid)")
-    st.latex(r"z^* = \frac{\int \mu_C(z)\cdot z\,dz}{\int \mu_C(z)\,dz} = " + f"{res['crisp']:.4f}")
     st.subheader("Grafik proses inferensi")
     if res["fired"]:
         st.pyplot(make_figure(temp, hum, res))
     else:
         st.warning("Tidak ada rule yang aktif untuk input ini.")
+    st.subheader("3. Defuzzification (centroid)")
+    st.latex(r"z^* = \frac{\int \mu_C(z)\cdot z\,dz}{\int \mu_C(z)\,dz} = " + f"{res['crisp']:.4f}")
 
 with tab2:
     st.subheader("Fuzzy rule sets")
