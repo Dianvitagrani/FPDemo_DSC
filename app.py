@@ -1,19 +1,12 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 
-ROSE = "#F9CBD6"   
-BLUSH = "#F2AFBC"  
-WINE = "#9E182B"   
-OAT = "#F2E0D2"   
-DARK = "#5E0E1A"   
-LINES = [DARK, WINE, BLUSH]
-
-plt.rcParams.update({
-    "figure.facecolor": OAT, "axes.facecolor": OAT, "savefig.facecolor": OAT,
-    "text.color": WINE, "axes.labelcolor": WINE, "axes.titlecolor": WINE,
-    "axes.edgecolor": WINE, "xtick.color": WINE, "ytick.color": WINE,
-    "axes.grid": True, "grid.color": BLUSH, "grid.alpha": 0.5, "grid.linewidth": 0.6,
-})
+# ---------- Palet warna ----------
+ROSE = "#F9CBD6"   # rose quartz
+BLUSH = "#F2AFBC"  # blush
+WINE = "#9E182B"   # red wine
+OAT = "#F2E0D2"    # oat milk (warna dasar)
+LINES = ["C0", "C1", "C2"]  # warna default matplotlib untuk grafik
 
 
 # ---------- Utilitas dasar ----------
@@ -106,28 +99,28 @@ def make_figure(temp, hum, r):
     fig, ax = plt.subplots(n + 1, 3, figsize=(12, 2.4 * (n + 1)), squeeze=False)
     for i, (t, h, out, w) in enumerate(fired):
         for k, f in TEMP.items():
-            ax[i][0].plot(xt, curve(f, xt), lw=2, color=mf_color(TEMP, k), alpha=1 if k == t else 0.3)
+            ax[i][0].plot(xt, curve(f, xt), color=mf_color(TEMP, k), alpha=1 if k == t else 0.3)
         ax[i][0].fill_between(xt, 0, [min(TEMP[t](v), r["mu_t"][t]) for v in xt],
                               color=mf_color(TEMP, t), alpha=0.35)
-        ax[i][0].axvline(temp, color=WINE, ls="--")
+        ax[i][0].axvline(temp, color="k", ls="--")
         ax[i][0].set_title(f"{t} (mu={r['mu_t'][t]:.2f})", fontsize=9)
         for k, f in HUM.items():
-            ax[i][1].plot(xh, curve(f, xh), lw=2, color=mf_color(HUM, k), alpha=1 if k == h else 0.3)
+            ax[i][1].plot(xh, curve(f, xh), color=mf_color(HUM, k), alpha=1 if k == h else 0.3)
         ax[i][1].fill_between(xh, 0, [min(HUM[h](v), r["mu_h"][h]) for v in xh],
                               color=mf_color(HUM, h), alpha=0.35)
-        ax[i][1].axvline(hum, color=WINE, ls="--")
+        ax[i][1].axvline(hum, color="k", ls="--")
         ax[i][1].set_title(f"{h} (mu={r['mu_h'][h]:.2f})", fontsize=9)
         for k, f in FAN.items():
-            ax[i][2].plot(y, curve(f, y), lw=2, color=mf_color(FAN, k), alpha=1 if k == out else 0.3)
-        ax[i][2].fill_between(y, 0, r["clipped"][i], color=WINE, alpha=0.45)
+            ax[i][2].plot(y, curve(f, y), color=mf_color(FAN, k), alpha=1 if k == out else 0.3)
+        ax[i][2].fill_between(y, 0, r["clipped"][i], color="tab:red", alpha=0.4)
         ax[i][2].set_title(f"{out} (clip = min = {w:.2f})", fontsize=9)
         for a in ax[i]:
             a.set_ylim(0, 1.05)
     ax[n][0].axis("off")
     ax[n][1].axis("off")
-    ax[n][2].plot(y, r["agg"], color=WINE, lw=2)
-    ax[n][2].fill_between(y, 0, r["agg"], color=WINE, alpha=0.5)
-    ax[n][2].axvline(r["crisp"], color=DARK, ls="--")
+    ax[n][2].plot(y, r["agg"], color="tab:red")
+    ax[n][2].fill_between(y, 0, r["agg"], color="tab:red", alpha=0.4)
+    ax[n][2].axvline(r["crisp"], color="k", ls="--")
     ax[n][2].set_title(f"Agregasi (max) & centroid z* = {r['crisp']:.3f}", fontsize=9)
     ax[n][2].set_xlabel("Fan Speed")
     ax[n][2].set_ylim(0, 1.05)
@@ -141,11 +134,11 @@ def plot_mfs():
                                 (ax[1], linspace(0, 100, 1001), HUM, "IMF Humidity", "Humidity (%)"),
                                 (ax[2], linspace(0, 3, 301), FAN, "OMF Fan Speed", "Fan Speed")]:
         for k, f in d.items():
-            a.plot(xs, curve(f, xs), lw=2, color=mf_color(d, k), label=k)
+            a.plot(xs, curve(f, xs), color=mf_color(d, k), label=k)
         a.set_title(title, fontsize=10)
         a.set_xlabel(xl)
         a.set_ylim(0, 1.05)
-        a.legend(fontsize=8, facecolor=OAT, edgecolor=BLUSH)
+        a.legend(fontsize=8)
     fig.tight_layout()
     return fig
 
