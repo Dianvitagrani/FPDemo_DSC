@@ -68,7 +68,6 @@ def fuzzify(temp, hum):
 
 
 #INFERENCE (MAMDANI METHOD)
-# AND = min  ->  clip konsekuen  ->  agregasi antar rule = max
 def inference(mu_t, mu_h, y):
     fired = []
     for (t, h), out in RULES.items():
@@ -108,9 +107,6 @@ def make_figure(temp, hum, r):
     xt, xh, y = linspace(0, 50, 501), linspace(0, 100, 1001), r["y"]
     fired, n = r["fired"], len(r["fired"])
     fig, ax = plt.subplots(n + 1, 3, figsize=(12, 2.4 * (n + 1)), squeeze=False)
-    fig.patch.set_facecolor("white")
-    for a in ax.flat:
-        a.set_facecolor("white")
     for i, (t, h, out, w) in enumerate(fired):
         for k, f in TEMP.items():
             ax[i][0].plot(xt, curve(f, xt), color=mf_color(TEMP, k), alpha=1 if k == t else 0.3)
@@ -144,9 +140,6 @@ def make_figure(temp, hum, r):
 
 def plot_mfs():
     fig, ax = plt.subplots(1, 3, figsize=(12, 2.8))
-    fig.patch.set_facecolor("white")
-    for a in ax:
-        a.set_facecolor("white")
     for a, xs, d, title, xl in [(ax[0], linspace(0, 50, 501), TEMP, "IMF Temperature", "Temperature (°C)"),
                                 (ax[1], linspace(0, 100, 1001), HUM, "IMF Humidity", "Humidity (%)"),
                                 (ax[2], linspace(0, 3, 301), FAN, "OMF Fan Speed", "Fan Speed")]:
@@ -193,8 +186,8 @@ def html_table(rows):
                 unsafe_allow_html=True)
 
 
-st.title("Fuzzy Fan Speed AC")
-st.caption("Mamdani max–min inference • defuzzifikasi centroid")
+st.title("Fuzzy Logic Controller: Fan Speed AC")
+st.caption("Mamdani max–min inference • defuzzifikasi centroid • Fundamentals of Intelligent Systems")
 
 with st.sidebar:
     st.header("Input")
