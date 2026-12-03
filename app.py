@@ -193,8 +193,8 @@ def html_table(rows):
                 unsafe_allow_html=True)
 
 
-st.title("Fuzzy Logic Controller: Fan Speed AC")
-st.caption("Mamdani max–min inference • defuzzifikasi centroid • Fundamentals of Intelligent Systems")
+st.title("Fuzzy Fan Speed AC")
+st.caption("Mamdani max–min inference • defuzzifikasi centroid")
 
 with st.sidebar:
     st.header("Input")
