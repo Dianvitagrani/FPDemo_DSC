@@ -192,8 +192,8 @@ def html_table(rows):
                 unsafe_allow_html=True)
 
 
-st.title("Fuzzy Logic Controller: Fan Speed AC")
-st.caption("Mamdani max–min inference • defuzzifikasi centroid • Fundamentals of Intelligent Systems")
+st.title("Fuzzy Fan Speed AC")
+st.caption("Mamdani max–min inference • defuzzifikasi centroid")
 
 with st.sidebar:
     st.header("Input")
@@ -207,15 +207,9 @@ c1.metric("Temperature", f"{temp:.1f} °C")
 c2.metric("Humidity", f"{hum:.1f} %")
 c3.metric("Fan Speed (z*)", f"{res['crisp']:.4f}")
 
-tab1, tab2, tab3 = st.tabs(["Grafik inferensi", "Fuzzification → Inference → Defuzzification", "Knowledge Base"])
+tab1, tab2 = st.tabs(["Fuzzification → Inference → Defuzzification", "Knowledge Base"])
 
 with tab1:
-    if res["fired"]:
-        st.pyplot(make_figure(temp, hum, res))
-    else:
-        st.warning("Tidak ada rule yang aktif untuk input ini.")
-
-with tab2:
     st.subheader("1. Fuzzification (crisp → fuzzy)")
     a, b = st.columns(2)
     with a:
@@ -229,8 +223,13 @@ with tab2:
     st.latex(r"\mu_{B^k}(y)=\max_k\left[\min\left(\mu_{A_1^k}(input(i)),\mu_{A_2^k}(input(j))\right)\right]")
     st.subheader("3. Defuzzification (centroid)")
     st.latex(r"z^* = \frac{\int \mu_C(z)\cdot z\,dz}{\int \mu_C(z)\,dz} = " + f"{res['crisp']:.4f}")
+    st.subheader("Grafik proses inferensi")
+    if res["fired"]:
+        st.pyplot(make_figure(temp, hum, res))
+    else:
+        st.warning("Tidak ada rule yang aktif untuk input ini.")
 
-with tab3:
+with tab2:
     st.subheader("Fuzzy rule sets")
     html_table([{"Temp \\ Hum": t, **{h: RULES[(t, h)] for h in HUM}} for t in TEMP])
     st.subheader("Membership functions")
