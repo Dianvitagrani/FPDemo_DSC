@@ -68,7 +68,6 @@ def fuzzify(temp, hum):
 
 
 #INFERENCE (MAMDANI METHOD)
-# AND = min  ->  clip konsekuen  ->  agregasi antar rule = max
 def inference(mu_t, mu_h, y):
     fired = []
     for (t, h), out in RULES.items():
