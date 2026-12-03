@@ -1,17 +1,15 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 
-# ---------- Palet warna ----------
-ROSE = "#F9CBD6"   # rose quartz
-BLUSH = "#F2AFBC"  # blush
-WINE = "#9E182B"   # red wine
-OAT = "#F2E0D2"    # oat milk (warna dasar)
-LINES = ["C0", "C1", "C2"]  # warna default matplotlib untuk grafik
+ROSE = "#F9CBD6"   
+BLUSH = "#F2AFBC"  
+WINE = "#9E182B"   
+OAT = "#F2E0D2"    
+LINES = ["C0", "C1", "C2"]  
 
 
-# ---------- Utilitas dasar ----------
+#MENGHITUNG NILAI DI TITIK X PADA GARIS LURUS ANTAR TITIK SUDUT (μ)
 def interp(x, xp, fp):
-    # interpolasi linear sebagian, xp harus terurut naik
     if x <= xp[0]:
         return fp[0]
     if x >= xp[-1]:
@@ -26,7 +24,6 @@ def linspace(a, b, n):
 
 
 def trapezoid(ys, xs):
-    # integral numerik metode trapesium
     return sum((xs[i + 1] - xs[i]) * (ys[i] + ys[i + 1]) / 2 for i in range(len(xs) - 1))
 
 
@@ -38,7 +35,7 @@ class MF:
         return interp(x, self.xp, self.fp)
 
 
-# ---------- Membership function (Figure 1 & 2) ----------
+#MEMBERSHIP FUNCTION
 TEMP = {
     "T_Low":  MF([0, 10, 20, 50], [1, 1, 0, 0]),
     "T_Med":  MF([0, 15, 25, 35, 50], [0, 0, 1, 0, 0]),
@@ -55,7 +52,7 @@ FAN = {
     "FS_Fast": MF([0, 1.5, 2.0, 3], [0, 0, 1, 1]),
 }
 
-# ---------- Rule base (Figure 3) ----------
+#FUZZY RULE SETS
 RULES = {
     ("T_Low", "H_Low"): "FS_Slow",  ("T_Low", "H_Med"): "FS_Slow",  ("T_Low", "H_High"): "FS_Med",
     ("T_Med", "H_Low"): "FS_Slow",  ("T_Med", "H_Med"): "FS_Med",   ("T_Med", "H_High"): "FS_Fast",
@@ -63,28 +60,42 @@ RULES = {
 }
 
 
-# ---------- Inferensi Mamdani ----------
-def infer(temp, hum, n=3001):
-    y = linspace(0, 3, n)
-    # 1) Fuzzification
+#FUZZIFICATION (CONVERT CRISP QUANTITY KE FUZZY QUANTITY)
+def fuzzify(temp, hum):
     mu_t = {k: f(temp) for k, f in TEMP.items()}
     mu_h = {k: f(hum) for k, f in HUM.items()}
-    # 2) Inference: AND = min, clip konsekuen, agregasi = max
+    return mu_t, mu_h
+
+
+#INFERENCE (MAMDANI METHOD)
+# AND = min  ->  clip konsekuen  ->  agregasi antar rule = max
+def inference(mu_t, mu_h, y):
     fired = []
     for (t, h), out in RULES.items():
         w = min(mu_t[t], mu_h[h])
         if w > 0:
             fired.append((t, h, out, w))
     clipped = [[min(FAN[out](v), w) for v in y] for _, _, out, w in fired]
-    agg = [max(c[i] for c in clipped) for i in range(n)] if clipped else [0.0] * n
-    # 3) Defuzzification: centroid
-    area = trapezoid(agg, y)
-    crisp = trapezoid([agg[i] * y[i] for i in range(n)], y) / area if area > 0 else 0.0
+    agg = [max(c[i] for c in clipped) for i in range(len(y))] if clipped else [0.0] * len(y)
+    return fired, clipped, agg
+
+
+#DEFUZZIFICATION (CENTROID) (z* = integral(mu(z) * z dz) / integral(mu(z) dz))
+def defuzzify_centroid(agg, y):
+    area = trapezoid(agg, y)                                 
+    moment = trapezoid([agg[i] * y[i] for i in range(len(y))], y)  
+    return moment / area if area > 0 else 0.0
+
+#TAMPILAN ALL
+def infer(temp, hum, n=3001):
+    y = linspace(0, 3, n)                            
+    mu_t, mu_h = fuzzify(temp, hum)                     
+    fired, clipped, agg = inference(mu_t, mu_h, y)      
+    crisp = defuzzify_centroid(agg, y)                  
     return {"y": y, "mu_t": mu_t, "mu_h": mu_h, "fired": fired,
             "clipped": clipped, "agg": agg, "crisp": crisp}
 
 
-# ---------- Grafik ----------
 def curve(f, xs):
     return [f(v) for v in xs]
 
@@ -142,8 +153,6 @@ def plot_mfs():
     fig.tight_layout()
     return fig
 
-
-# ====================== UI ======================
 st.set_page_config(page_title="Fuzzy AC Fan Speed", layout="wide")
 
 st.markdown(
@@ -208,7 +217,7 @@ with tab2:
         html_table([{"Temperature": k, "mu": f"{v:.4f}"} for k, v in res["mu_t"].items()])
     with b:
         html_table([{"Humidity": k, "mu": f"{v:.4f}"} for k, v in res["mu_h"].items()])
-    st.subheader("2. Inference (Mamdani: min pada AND, clip, lalu max)")
+    st.subheader("2. Inference (Mamdani → min pada AND, clip, lalu max)")
     if res["fired"]:
         html_table([{"Rule": f"IF {t} AND {h} THEN {o}", "min(mu_T, mu_H)": f"{w:.4f}"}
                     for t, h, o, w in res["fired"]])
