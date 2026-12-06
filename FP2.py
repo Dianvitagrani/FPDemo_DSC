@@ -15,7 +15,36 @@ import streamlit as st
 DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "processed.cleveland.data")
 COLS = ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
         "thalach", "exang", "oldpeak", "slope", "ca", "thal", "num"]
-COLORS = ["red", "orange", "green", "blue", "purple", "brown", "pink", "gray"]
+# ---- Palet warna UI ----
+CHALK = "#E3D6BF"      # warna dasar (background)
+AMARANTH = "#933B5B"   # aksen utama
+THULIAN = "#B5728A"
+BROOK = "#AABAAE"      # sidebar
+OLIVE = "#9F9679"
+INK = "#3B1B28"        # turunan Amaranth yang gelap, khusus teks / garis tepi
+PAPER = "#F3ECDD"      # turunan Chalk yang terang, khusus latar plot
+# warna cluster: 3 pertama dari palet, sisanya nuansa turunan (hanya dipakai kalau c > 3)
+COLORS = [AMARANTH, BROOK, THULIAN, OLIVE, "#5F7F73", "#6E5A3C", "#C9A66B", "#6B2A44"]
+
+
+def style(fig, ax):
+    fig.patch.set_facecolor(CHALK)
+    ax.set_facecolor(PAPER)
+    ax.grid(True, color=CHALK, linewidth=1)
+    ax.set_axisbelow(True)
+    for sp in ax.spines.values():
+        sp.set_color(INK)
+    ax.tick_params(colors=INK)
+    ax.xaxis.label.set_color(INK)
+    ax.yaxis.label.set_color(INK)
+    ax.title.set_color(AMARANTH)
+    leg = ax.get_legend()
+    if leg is not None:
+        leg.get_frame().set_facecolor(PAPER)
+        leg.get_frame().set_edgecolor(INK)
+        for t in leg.get_texts():
+            t.set_color(INK)
+    fig.tight_layout()
 
 
 # ----------------------------------------------------------------------
@@ -130,6 +159,12 @@ def to_csv(header, rows):
 # UI
 # ----------------------------------------------------------------------
 st.set_page_config(page_title="Fuzzy C-Means - Heart Disease", layout="wide")
+st.markdown(f"""<style>
+h1, h2, h3 {{ color: {AMARANTH} !important; }}
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {{ color: {INK} !important; }}
+.result-box {{ background: {PAPER}; border-left: 5px solid {AMARANTH}; padding: .7rem 1rem;
+              border-radius: 6px; color: {INK}; }}
+</style>""", unsafe_allow_html=True)
 st.title("Fuzzy C-Means Clustering")
 st.caption("Dataset: UCI Heart Disease (Cleveland) | EB234603 Fundamental of Intelligent System")
 
@@ -183,11 +218,12 @@ with tab_data:
                "Std": round(float(dat[:, k].std()), 3)}
               for k, name in enumerate([fx, fy])])
     fig, ax = plt.subplots(figsize=(6, 4.5))
-    ax.scatter(dat[:, 0], dat[:, 1])
+    ax.scatter(dat[:, 0], dat[:, 1], s=30, color=OLIVE, edgecolors=INK, linewidths=0.4)
     ax.set_title("Data")
     ax.set_xlabel(fx)
     ax.set_ylabel(fy)
     ax.grid(True)
+    style(fig, ax)
     st.pyplot(fig)
 
 with tab_fcm:
@@ -212,24 +248,27 @@ with tab_fcm:
         col_a, col_b = st.columns(2)
         with col_a:
             fig, ax = plt.subplots(figsize=(6, 4.5))
-            ax.scatter(X[:, 0], X[:, 1])
+            ax.scatter(X[:, 0], X[:, 1], s=30, color=OLIVE, edgecolors=INK, linewidths=0.4)
             ax.set_title("Data")
             ax.set_xlabel(fx_)
             ax.set_ylabel(fy_)
             ax.grid(True)
+            style(fig, ax)
             st.pyplot(fig)
         with col_b:
             fig, ax = plt.subplots(figsize=(6, 4.5))
             for k in range(model.c):
                 pts = X[model.labels == k]
-                ax.scatter(pts[:, 0], pts[:, 1], color=COLORS[k % len(COLORS)], label=f"Cluster {k}")
-                ax.scatter(model.v[k][0], model.v[k][1], marker="x", s=120, linewidths=3,
-                           color=COLORS[k % len(COLORS)])
+                ax.scatter(pts[:, 0], pts[:, 1], s=30, color=COLORS[k % len(COLORS)], edgecolors=INK,
+                           linewidths=0.4, label=f"Cluster {k}")
+                ax.scatter(model.v[k][0], model.v[k][1], marker="X", s=190, linewidths=1.6,
+                           color=COLORS[k % len(COLORS)], edgecolors=INK, zorder=5)
             ax.set_title("FCM Clustering")
             ax.set_xlabel(fx_)
             ax.set_ylabel(fy_)
             ax.grid(True)
             ax.legend()
+            style(fig, ax)
             st.pyplot(fig)
 
         st.subheader("Pusat cluster")
@@ -240,10 +279,12 @@ with tab_fcm:
 
         st.subheader("Konvergensi fungsi objektif")
         fig, ax = plt.subplots(figsize=(6, 3))
-        ax.plot(range(1, len(model.history) + 1), model.history, marker="o", markersize=3)
+        ax.plot(range(1, len(model.history) + 1), model.history, marker="o", markersize=3,
+                color=AMARANTH)
         ax.set_xlabel("Iterasi")
         ax.set_ylabel("J")
         ax.grid(True)
+        style(fig, ax)
         st.pyplot(fig)
 
         st.subheader("Derajat keanggotaan (membership)")
@@ -266,4 +307,5 @@ with tab_fcm:
         vy = t2.number_input(fy_, value=float(round(X[:, 1].mean(), 2)))
         mu = model.membership([vx, vy])
         st.table([{f"Cluster {i}": round(float(mu[i]), 4) for i in range(model.c)}])
-        st.success(f"Data masuk ke **Cluster {int(np.argmax(mu))}** (membership {max(mu):.3f})")
+        st.markdown(f'<div class="result-box">Data masuk ke <b>Cluster {int(np.argmax(mu))}</b> '
+                    f'(membership {max(mu):.3f})</div>', unsafe_allow_html=True)
