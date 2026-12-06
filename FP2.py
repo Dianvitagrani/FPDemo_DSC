@@ -15,36 +15,15 @@ import streamlit as st
 DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "processed.cleveland.data")
 COLS = ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
         "thalach", "exang", "oldpeak", "slope", "ca", "thal", "num"]
-# ---- Palet warna UI ----
-CHALK = "#E3D6BF"      # warna dasar (background)
-AMARANTH = "#933B5B"   # aksen utama
-THULIAN = "#B5728A"
-BROOK = "#AABAAE"      # sidebar
-OLIVE = "#9F9679"
-INK = "#3B1B28"        # turunan Amaranth yang gelap, khusus teks / garis tepi
-PAPER = "#F3ECDD"      # turunan Chalk yang terang, khusus latar plot
-# warna cluster: 3 pertama dari palet, sisanya nuansa turunan (hanya dipakai kalau c > 3)
-COLORS = [AMARANTH, BROOK, THULIAN, OLIVE, "#5F7F73", "#6E5A3C", "#C9A66B", "#6B2A44"]
-
-
-def style(fig, ax):
-    fig.patch.set_facecolor(CHALK)
-    ax.set_facecolor(PAPER)
-    ax.grid(True, color=CHALK, linewidth=1)
-    ax.set_axisbelow(True)
-    for sp in ax.spines.values():
-        sp.set_color(INK)
-    ax.tick_params(colors=INK)
-    ax.xaxis.label.set_color(INK)
-    ax.yaxis.label.set_color(INK)
-    ax.title.set_color(AMARANTH)
-    leg = ax.get_legend()
-    if leg is not None:
-        leg.get_frame().set_facecolor(PAPER)
-        leg.get_frame().set_edgecolor(INK)
-        for t in leg.get_texts():
-            t.set_color(INK)
-    fig.tight_layout()
+# ---- Palet warna UI (hanya untuk tampilan web; grafik matplotlib tetap standar) ----
+CHALK = "#E3D6BF"      # warna dasar (background halaman)
+AMARANTH = "#933B5B"   # aksen utama: judul, tombol utama, slider, tab aktif
+THULIAN = "#B5728A"    # aksen kedua: border kartu, tombol download, hover
+BROOK = "#AABAAE"      # sidebar, kotak hasil
+OLIVE = "#9F9679"      # garis, header tabel, border input
+INK = "#3B1B28"        # turunan Amaranth yang gelap, khusus teks
+PAPER = "#F3ECDD"      # turunan Chalk yang terang, khusus latar kartu / input
+PLOT_COLORS = ["red", "orange", "green", "blue", "purple", "brown", "pink", "gray"]
 
 
 # ----------------------------------------------------------------------
@@ -160,9 +139,61 @@ def to_csv(header, rows):
 # ----------------------------------------------------------------------
 st.set_page_config(page_title="Fuzzy C-Means - Heart Disease", layout="wide")
 st.markdown(f"""<style>
-h1, h2, h3 {{ color: {AMARANTH} !important; }}
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {{ color: {INK} !important; }}
-.result-box {{ background: {PAPER}; border-left: 5px solid {AMARANTH}; padding: .7rem 1rem;
+:root {{ color-scheme: light; }}
+/* halaman & sidebar */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{ background: {CHALK} !important; }}
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div {{ background: {BROOK} !important; }}
+[data-testid="stSidebar"] {{ border-right: 3px solid {AMARANTH}; }}
+hr {{ border-color: {OLIVE} !important; }}
+/* teks */
+.stApp, .stApp p, .stApp label, .stApp li, .stApp span, .stApp small,
+[data-testid="stCaptionContainer"], [data-testid="stWidgetLabel"] p {{ color: {INK}; }}
+h1, h1 span, h2, h2 span, h3, h3 span {{ color: {AMARANTH} !important; }}
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h2 span,
+[data-testid="stSidebar"] h3, [data-testid="stSidebar"] h3 span {{ color: {INK} !important; }}
+/* kartu metrik */
+[data-testid="stMetric"] {{ background: {PAPER}; border: 2px solid {THULIAN}; border-radius: 10px;
+                            padding: .6rem 1rem; }}
+[data-testid="stMetricLabel"] p {{ color: {INK} !important; }}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] div {{ color: {AMARANTH} !important; }}
+/* tab */
+[role="tablist"] {{ border-bottom: 1px solid {OLIVE}; }}
+[data-testid="stTab"] p {{ color: {INK} !important; }}
+[data-testid="stTab"][aria-selected="true"] p {{ color: {AMARANTH} !important; font-weight: 700; }}
+.react-aria-SelectionIndicator {{ background: {AMARANTH} !important; }}
+/* tombol */
+button[data-testid="stBaseButton-primary"] {{ background: {AMARANTH} !important; border-color: {AMARANTH} !important; }}
+button[data-testid="stBaseButton-primary"] p {{ color: #FFFFFF !important; }}
+button[data-testid="stBaseButton-primary"]:hover {{ background: {THULIAN} !important; border-color: {THULIAN} !important; }}
+[data-testid="stDownloadButton"] button {{ background: {THULIAN} !important; border-color: {AMARANTH} !important; }}
+[data-testid="stDownloadButton"] button p {{ color: {INK} !important; font-weight: 700; }}
+[data-testid="stFileUploaderDropzone"] button, [data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInputStepUp"] {{ background: {PAPER} !important; border-color: {OLIVE} !important; color: {INK} !important; }}
+/* input */
+[data-baseweb="select"] div, [data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="base-input"],
+[data-testid="stFileUploaderDropzone"], input {{ background: {PAPER} !important; color: {INK} !important; }}
+[data-baseweb="select"] > div, [data-baseweb="input"], [data-testid="stFileUploaderDropzone"] {{
+    border: 1px solid {OLIVE} !important; border-radius: 8px; }}
+[data-testid="stSelectbox"] div, [data-testid="stSelectbox"] [role="button"] {{ background: {PAPER} !important; }}
+[data-testid="stSelectbox"] [data-testid="stWidgetLabel"], [data-testid="stSelectbox"] [data-testid="stWidgetLabel"] * {{ background: transparent !important; }}
+[data-testid="stSelectbox"] svg, [data-testid="stNumberInput"] svg {{ fill: {INK} !important; color: {INK} !important; }}
+[data-testid="stNumberInput"] * {{ border-color: {OLIVE} !important; }}
+[data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background: {PAPER} !important; color: {INK} !important; }}
+/* slider: warna asli Streamlit digeser ke Amaranth */
+[data-testid="stSlider"] [role="group"] > div > div {{ filter: hue-rotate(-18deg) saturate(.7) brightness(.9); }}
+[data-testid="stSlider"] [role="slider"] {{ background: {AMARANTH} !important; }}
+[data-testid="stSlider"] [data-testid="stSliderThumbValue"] {{ color: {AMARANTH} !important; }}
+/* tabel */
+[data-testid="stTable"] table {{ background: {PAPER}; border-collapse: collapse; }}
+[data-testid="stTable"] th {{ background: {OLIVE} !important; color: {INK} !important; border: 1px solid {OLIVE} !important; }}
+[data-testid="stTable"] td {{ color: {INK} !important; border: 1px solid {BROOK} !important; }}
+[data-testid="stTable"], [data-testid="stTable"] table {{ border-color: {OLIVE} !important; }}
+[data-testid="stTabs"] *:not(.react-aria-SelectionIndicator) {{ border-color: {OLIVE} !important; }}
+/* kotak info / peringatan */
+[data-testid="stAlert"] {{ background: {PAPER} !important; border: 1px solid {OLIVE}; border-left: 6px solid {THULIAN}; }}
+[data-testid="stAlert"] p, [data-testid="stAlert"] div {{ color: {INK} !important; }}
+/* kotak hasil uji data baru */
+.result-box {{ background: {BROOK}; border-left: 6px solid {AMARANTH}; padding: .7rem 1rem;
               border-radius: 6px; color: {INK}; }}
 </style>""", unsafe_allow_html=True)
 st.title("Fuzzy C-Means Clustering")
@@ -218,12 +249,11 @@ with tab_data:
                "Std": round(float(dat[:, k].std()), 3)}
               for k, name in enumerate([fx, fy])])
     fig, ax = plt.subplots(figsize=(6, 4.5))
-    ax.scatter(dat[:, 0], dat[:, 1], s=30, color=OLIVE, edgecolors=INK, linewidths=0.4)
+    ax.scatter(dat[:, 0], dat[:, 1])
     ax.set_title("Data")
     ax.set_xlabel(fx)
     ax.set_ylabel(fy)
     ax.grid(True)
-    style(fig, ax)
     st.pyplot(fig)
 
 with tab_fcm:
@@ -248,27 +278,24 @@ with tab_fcm:
         col_a, col_b = st.columns(2)
         with col_a:
             fig, ax = plt.subplots(figsize=(6, 4.5))
-            ax.scatter(X[:, 0], X[:, 1], s=30, color=OLIVE, edgecolors=INK, linewidths=0.4)
+            ax.scatter(X[:, 0], X[:, 1])
             ax.set_title("Data")
             ax.set_xlabel(fx_)
             ax.set_ylabel(fy_)
             ax.grid(True)
-            style(fig, ax)
             st.pyplot(fig)
         with col_b:
             fig, ax = plt.subplots(figsize=(6, 4.5))
             for k in range(model.c):
                 pts = X[model.labels == k]
-                ax.scatter(pts[:, 0], pts[:, 1], s=30, color=COLORS[k % len(COLORS)], edgecolors=INK,
-                           linewidths=0.4, label=f"Cluster {k}")
-                ax.scatter(model.v[k][0], model.v[k][1], marker="X", s=190, linewidths=1.6,
-                           color=COLORS[k % len(COLORS)], edgecolors=INK, zorder=5)
+                ax.scatter(pts[:, 0], pts[:, 1], color=PLOT_COLORS[k % len(PLOT_COLORS)], label=f"Cluster {k}")
+                ax.scatter(model.v[k][0], model.v[k][1], marker="x", s=120, linewidths=3,
+                           color=PLOT_COLORS[k % len(PLOT_COLORS)])
             ax.set_title("FCM Clustering")
             ax.set_xlabel(fx_)
             ax.set_ylabel(fy_)
             ax.grid(True)
             ax.legend()
-            style(fig, ax)
             st.pyplot(fig)
 
         st.subheader("Pusat cluster")
@@ -279,12 +306,10 @@ with tab_fcm:
 
         st.subheader("Konvergensi fungsi objektif")
         fig, ax = plt.subplots(figsize=(6, 3))
-        ax.plot(range(1, len(model.history) + 1), model.history, marker="o", markersize=3,
-                color=AMARANTH)
+        ax.plot(range(1, len(model.history) + 1), model.history, marker="o", markersize=3)
         ax.set_xlabel("Iterasi")
         ax.set_ylabel("J")
         ax.grid(True)
-        style(fig, ax)
         st.pyplot(fig)
 
         st.subheader("Derajat keanggotaan (membership)")
@@ -295,7 +320,8 @@ with tab_fcm:
                 row[f"u_cluster{i}"] = round(float(model.u[i][k]), 4)
             row["cluster"] = int(model.labels[k])
             rows.append(row)
-        st.dataframe(rows, width="stretch", height=300)
+        with st.container(height=320):
+            st.table(rows)
         header = list(rows[0].keys())
         st.download_button("Download hasil (CSV)",
                            to_csv(header, [list(r.values()) for r in rows]),
