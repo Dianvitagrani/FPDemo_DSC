@@ -156,11 +156,6 @@ h1, h1 span, h2, h2 span, h3, h3 span {{ color: {AMARANTH} !important; }}
                             padding: .6rem 1rem; }}
 [data-testid="stMetricLabel"] p {{ color: {INK} !important; }}
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] div {{ color: {AMARANTH} !important; }}
-/* tab */
-[role="tablist"] {{ border-bottom: 1px solid {OLIVE}; }}
-[data-testid="stTab"] p {{ color: {INK} !important; }}
-[data-testid="stTab"][aria-selected="true"] p {{ color: {AMARANTH} !important; font-weight: 700; }}
-.react-aria-SelectionIndicator {{ background: {AMARANTH} !important; }}
 /* tombol */
 button[data-testid="stBaseButton-primary"] {{ background: {AMARANTH} !important; border-color: {AMARANTH} !important; }}
 button[data-testid="stBaseButton-primary"] p {{ color: #FFFFFF !important; }}
@@ -188,7 +183,6 @@ button[data-testid="stBaseButton-primary"]:hover {{ background: {THULIAN} !impor
 [data-testid="stTable"] th {{ background: {OLIVE} !important; color: {INK} !important; border: 1px solid {OLIVE} !important; }}
 [data-testid="stTable"] td {{ color: {INK} !important; border: 1px solid {BROOK} !important; }}
 [data-testid="stTable"], [data-testid="stTable"] table {{ border-color: {OLIVE} !important; }}
-[data-testid="stTabs"] *:not(.react-aria-SelectionIndicator) {{ border-color: {OLIVE} !important; }}
 /* kotak info / peringatan */
 [data-testid="stAlert"] {{ background: {PAPER} !important; border: 1px solid {OLIVE}; border-left: 6px solid {THULIAN}; }}
 [data-testid="stAlert"] p, [data-testid="stAlert"] div {{ color: {INK} !important; }}
@@ -200,18 +194,12 @@ st.title("Fuzzy C-Means Clustering")
 st.caption("Dataset: UCI Heart Disease (Cleveland) | EB234603 Fundamental of Intelligent System")
 
 raw = None
-with st.sidebar:
-    st.header("Dataset")
-    up = st.file_uploader("Upload file lain (opsional, format sama)", type=["data", "csv", "txt"])
-    if up is not None:
-        raw = parse_data(up.getvalue().decode("utf-8"))
-    elif os.path.exists(DATA_FILE):
-        with open(DATA_FILE) as f:
-            raw = parse_data(f.read())
+if os.path.exists(DATA_FILE):
+    with open(DATA_FILE) as f:
+        raw = parse_data(f.read())
 
 if raw is None:
-    st.error("File 'processed.cleveland.data' tidak ditemukan. Taruh satu folder dengan app.py "
-             "atau upload lewat sidebar.")
+    st.error("File 'processed.cleveland.data' tidak ditemukan. Taruh satu folder dengan app.py.")
     st.stop()
 
 cols = COLS if raw.shape[1] == len(COLS) else [f"col{i}" for i in range(raw.shape[1])]
@@ -240,14 +228,22 @@ ix, iy = cols.index(fx), cols.index(fy)
 sub = raw[:, [ix, iy]]
 dat = sub[~np.isnan(sub).any(axis=1)]  # buang baris yang ada nilai '?'
 
-tab_data, tab_fcm = st.tabs(["Data", "Hasil FCM"])
+st.subheader("Data")
+st.write(f"Jumlah data: **{len(dat)}** | Fitur: **{fx}**, **{fy}**")
+st.table([{"Fitur": name, "Min": dat[:, k].min(), "Maks": dat[:, k].max(),
+           "Rata-rata": round(float(dat[:, k].mean()), 3),
+           "Std": round(float(dat[:, k].std()), 3)}
+          for k, name in enumerate([fx, fy])])
 
-with tab_data:
-    st.write(f"Jumlah data: **{len(dat)}** | Fitur: **{fx}**, **{fy}**")
-    st.table([{"Fitur": name, "Min": dat[:, k].min(), "Maks": dat[:, k].max(),
-               "Rata-rata": round(float(dat[:, k].mean()), 3),
-               "Std": round(float(dat[:, k].std()), 3)}
-              for k, name in enumerate([fx, fy])])
+if run:
+    with st.spinner("Menghitung FCM..."):
+        model = FCM(dat, c=c, weight=weight, tolerance=tolerance,
+                    max_iter=int(max_iter), seed=int(seed)).run()
+    st.session_state["model"] = model
+    st.session_state["ctx"] = (fx, fy, dat)
+
+if "model" not in st.session_state:
+    # belum diproses: tampilkan plot data saja
     fig, ax = plt.subplots(figsize=(6, 4.5))
     ax.scatter(dat[:, 0], dat[:, 1])
     ax.set_title("Data")
@@ -255,83 +251,75 @@ with tab_data:
     ax.set_ylabel(fy)
     ax.grid(True)
     st.pyplot(fig)
+    st.info("Atur parameter di sidebar lalu klik **Jalankan FCM**.")
+else:
+    # sudah diproses: plot Data (kiri) dan FCM Clustering (kanan) muncul di bagian yang sama
+    model = st.session_state["model"]
+    fx_, fy_, X = st.session_state["ctx"]
+    st.subheader("Hasil FCM")
 
-with tab_fcm:
-    if run:
-        with st.spinner("Menghitung FCM..."):
-            model = FCM(dat, c=c, weight=weight, tolerance=tolerance,
-                        max_iter=int(max_iter), seed=int(seed)).run()
-        st.session_state["model"] = model
-        st.session_state["ctx"] = (fx, fy, dat)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Iterasi", model.n_iter)
+    m2.metric("Objective J", f"{model.history[-1]:.2f}")
+    m3.metric("Partition Coefficient", f"{model.pc:.4f}")
 
-    if "model" not in st.session_state:
-        st.info("Atur parameter di sidebar lalu klik **Jalankan FCM**.")
-    else:
-        model = st.session_state["model"]
-        fx_, fy_, X = st.session_state["ctx"]
-
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Iterasi", model.n_iter)
-        m2.metric("Objective J", f"{model.history[-1]:.2f}")
-        m3.metric("Partition Coefficient", f"{model.pc:.4f}")
-
-        col_a, col_b = st.columns(2)
-        with col_a:
-            fig, ax = plt.subplots(figsize=(6, 4.5))
-            ax.scatter(X[:, 0], X[:, 1])
-            ax.set_title("Data")
-            ax.set_xlabel(fx_)
-            ax.set_ylabel(fy_)
-            ax.grid(True)
-            st.pyplot(fig)
-        with col_b:
-            fig, ax = plt.subplots(figsize=(6, 4.5))
-            for k in range(model.c):
-                pts = X[model.labels == k]
-                ax.scatter(pts[:, 0], pts[:, 1], color=PLOT_COLORS[k % len(PLOT_COLORS)], label=f"Cluster {k}")
-                ax.scatter(model.v[k][0], model.v[k][1], marker="x", s=120, linewidths=3,
-                           color=PLOT_COLORS[k % len(PLOT_COLORS)])
-            ax.set_title("FCM Clustering")
-            ax.set_xlabel(fx_)
-            ax.set_ylabel(fy_)
-            ax.grid(True)
-            ax.legend()
-            st.pyplot(fig)
-
-        st.subheader("Pusat cluster")
-        counts = np.bincount(model.labels, minlength=model.c)
-        st.table([{"Cluster": k, fx_: round(float(model.v[k][0]), 3),
-                   fy_: round(float(model.v[k][1]), 3), "Jumlah data": int(counts[k])}
-                  for k in range(model.c)])
-
-        st.subheader("Konvergensi fungsi objektif")
-        fig, ax = plt.subplots(figsize=(6, 3))
-        ax.plot(range(1, len(model.history) + 1), model.history, marker="o", markersize=3)
-        ax.set_xlabel("Iterasi")
-        ax.set_ylabel("J")
+    col_a, col_b = st.columns(2)
+    with col_a:
+        fig, ax = plt.subplots(figsize=(6, 4.5))
+        ax.scatter(X[:, 0], X[:, 1])
+        ax.set_title("Data")
+        ax.set_xlabel(fx_)
+        ax.set_ylabel(fy_)
         ax.grid(True)
         st.pyplot(fig)
+    with col_b:
+        fig, ax = plt.subplots(figsize=(6, 4.5))
+        for k in range(model.c):
+            pts = X[model.labels == k]
+            ax.scatter(pts[:, 0], pts[:, 1], color=PLOT_COLORS[k % len(PLOT_COLORS)], label=f"Cluster {k}")
+            ax.scatter(model.v[k][0], model.v[k][1], marker="x", s=120, linewidths=3,
+                       color=PLOT_COLORS[k % len(PLOT_COLORS)])
+        ax.set_title("FCM Clustering")
+        ax.set_xlabel(fx_)
+        ax.set_ylabel(fy_)
+        ax.grid(True)
+        ax.legend()
+        st.pyplot(fig)
 
-        st.subheader("Derajat keanggotaan (membership)")
-        rows = []
-        for k in range(len(X)):
-            row = {fx_: X[k][0], fy_: X[k][1]}
-            for i in range(model.c):
-                row[f"u_cluster{i}"] = round(float(model.u[i][k]), 4)
-            row["cluster"] = int(model.labels[k])
-            rows.append(row)
-        with st.container(height=320):
-            st.table(rows)
-        header = list(rows[0].keys())
-        st.download_button("Download hasil (CSV)",
-                           to_csv(header, [list(r.values()) for r in rows]),
-                           "hasil_fcm.csv", "text/csv")
+    st.subheader("Pusat cluster")
+    counts = np.bincount(model.labels, minlength=model.c)
+    st.table([{"Cluster": k, fx_: round(float(model.v[k][0]), 3),
+               fy_: round(float(model.v[k][1]), 3), "Jumlah data": int(counts[k])}
+              for k in range(model.c)])
 
-        st.subheader("Uji data baru")
-        t1, t2 = st.columns(2)
-        vx = t1.number_input(fx_, value=float(round(X[:, 0].mean(), 2)))
-        vy = t2.number_input(fy_, value=float(round(X[:, 1].mean(), 2)))
-        mu = model.membership([vx, vy])
-        st.table([{f"Cluster {i}": round(float(mu[i]), 4) for i in range(model.c)}])
-        st.markdown(f'<div class="result-box">Data masuk ke <b>Cluster {int(np.argmax(mu))}</b> '
-                    f'(membership {max(mu):.3f})</div>', unsafe_allow_html=True)
+    st.subheader("Konvergensi fungsi objektif")
+    fig, ax = plt.subplots(figsize=(6, 3))
+    ax.plot(range(1, len(model.history) + 1), model.history, marker="o", markersize=3)
+    ax.set_xlabel("Iterasi")
+    ax.set_ylabel("J")
+    ax.grid(True)
+    st.pyplot(fig)
+
+    st.subheader("Derajat keanggotaan (membership)")
+    rows = []
+    for k in range(len(X)):
+        row = {fx_: X[k][0], fy_: X[k][1]}
+        for i in range(model.c):
+            row[f"u_cluster{i}"] = round(float(model.u[i][k]), 4)
+        row["cluster"] = int(model.labels[k])
+        rows.append(row)
+    with st.container(height=320):
+        st.table(rows)
+    header = list(rows[0].keys())
+    st.download_button("Download hasil (CSV)",
+                       to_csv(header, [list(r.values()) for r in rows]),
+                       "hasil_fcm.csv", "text/csv")
+
+    st.subheader("Uji data baru")
+    t1, t2 = st.columns(2)
+    vx = t1.number_input(fx_, value=float(round(X[:, 0].mean(), 2)))
+    vy = t2.number_input(fy_, value=float(round(X[:, 1].mean(), 2)))
+    mu = model.membership([vx, vy])
+    st.table([{f"Cluster {i}": round(float(mu[i]), 4) for i in range(model.c)}])
+    st.markdown(f'<div class="result-box">Data masuk ke <b>Cluster {int(np.argmax(mu))}</b> '
+                f'(membership {max(mu):.3f})</div>', unsafe_allow_html=True)
