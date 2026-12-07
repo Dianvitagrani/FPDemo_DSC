@@ -207,7 +207,7 @@ c1.metric("Temperature", f"{temp:.1f} °C")
 c2.metric("Humidity", f"{hum:.1f} %")
 c3.metric("Fan Speed (z*)", f"{res['crisp']:.4f}")
 
-tab1, tab2 = st.tabs(["Fuzzification → Inference → Defuzzification", "Knowledge Base"])
+tab1, tab2 = st.tabs(["Fuzzification → Inference → Defuzzification", "Membership Function"])
 
 with tab1:
     st.subheader("1. Fuzzification (crisp → fuzzy)")
