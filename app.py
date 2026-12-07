@@ -83,17 +83,16 @@ def inference(mu_t, mu_h, y):
 def defuzzify_centroid(agg, y):
     area = trapezoid(agg, y)                                 
     moment = trapezoid([agg[i] * y[i] for i in range(len(y))], y)  
-    return (moment / area if area > 0 else 0.0), moment, area
+    return moment / area if area > 0 else 0.0
 
 #TAMPILAN ALL
 def infer(temp, hum, n=3001):
     y = linspace(0, 3, n)                            
     mu_t, mu_h = fuzzify(temp, hum)                     
     fired, clipped, agg = inference(mu_t, mu_h, y)      
-    crisp, moment, area = defuzzify_centroid(agg, y)                  
+    crisp = defuzzify_centroid(agg, y)                  
     return {"y": y, "mu_t": mu_t, "mu_h": mu_h, "fired": fired,
-            "clipped": clipped, "agg": agg, "crisp": crisp,
-            "moment": moment, "area": area}
+            "clipped": clipped, "agg": agg, "crisp": crisp}
 
 
 def curve(f, xs):
@@ -219,33 +218,16 @@ with tab1:
         html_table([{"Humidity": k, "mu": f"{v:.4f}"} for k, v in res["mu_h"].items()])
     st.subheader("2. Inference (Mamdani → min pada AND, clip, lalu max)")
     if res["fired"]:
-        html_table([{"Rule": f"IF {t} AND {h} THEN {o}",
-                     "mu_T": f"{res['mu_t'][t]:.4f}",
-                     "mu_H": f"{res['mu_h'][h]:.4f}",
-                     "min(mu_T, mu_H)": f"{w:.4f}"}
+        html_table([{"Rule": f"IF {t} AND {h} THEN {o}", "min(mu_T, mu_H)": f"{w:.4f}"}
                     for t, h, o, w in res["fired"]])
-        for t, h, o, w in res["fired"]:
-            st.latex(rf"\min({res['mu_t'][t]:.4f},\ {res['mu_h'][h]:.4f}) = {w:.4f}\ \rightarrow\ \text{{{o}}}\ \text{{di-clip pada}}\ {w:.4f}")
     st.latex(r"\mu_{B^k}(y)=\max_k\left[\min\left(\mu_{A_1^k}(input(i)),\mu_{A_2^k}(input(j))\right)\right]")
-    if res["fired"]:
-        st.latex(r"\mu_{agg}(y)=\max\left(" + ",\\ ".join(f"{w:.4f}" for _, _, _, w in res["fired"]) + r"\right)_{\text{(setelah clip)}}")
     st.subheader("Grafik proses inferensi")
     if res["fired"]:
         st.pyplot(make_figure(temp, hum, res))
     else:
         st.warning("Tidak ada rule yang aktif untuk input ini.")
     st.subheader("3. Defuzzification (centroid)")
-    html_table([
-        {"Komponen": "Pembilang: ∫ μ(z)·z dz", "Nilai": f"{res['moment']:.6f}"},
-        {"Komponen": "Penyebut: ∫ μ(z) dz", "Nilai": f"{res['area']:.6f}"},
-        {"Komponen": "z* = Pembilang / Penyebut", "Nilai": f"{res['crisp']:.6f}"},
-    ])
-    st.latex(r"z^* = \frac{\int \mu_C(z)\cdot z\,dz}{\int \mu_C(z)\,dz} = "
-             + rf"\frac{{{res['moment']:.4f}}}{{{res['area']:.4f}}} = {res['crisp']:.4f}")
-    st.subheader("Hasil Akhir")
-    html_table([
-        {"Temperature": f"{temp:.1f} °C", "Humidity": f"{hum:.1f} %", "Fan Speed (z*)": f"{res['crisp']:.4f}"}
-    ])
+    st.latex(r"z^* = \frac{\int \mu_C(z)\cdot z\,dz}{\int \mu_C(z)\,dz} = " + f"{res['crisp']:.4f}")
 
 with tab2:
     st.subheader("Fuzzy rule sets")
