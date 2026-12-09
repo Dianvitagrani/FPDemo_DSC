@@ -202,15 +202,10 @@ if raw is None:
     st.error("File 'processed.cleveland.data' tidak ditemukan. Taruh satu folder dengan app.py.")
     st.stop()
 
-cols = COLS if raw.shape[1] == len(COLS) else [f"col{i}" for i in range(raw.shape[1])]
-default_x = cols.index("thalach") if "thalach" in cols else 0
-default_y = cols.index("oldpeak") if "oldpeak" in cols else 1
+# Fitur dikunci ke dua kolom: age dan thalach
+fx, fy = "age", "thalach"
 
 with st.sidebar:
-    st.header("Fitur")
-    fx = st.selectbox("Fitur X", cols, index=default_x)
-    fy = st.selectbox("Fitur Y", cols, index=default_y)
-
     st.header("Parameter FCM")
     c = st.slider("Jumlah cluster (c)", 2, 8, 3)
     weight = st.slider("Fuzzy weight (m')", 1.1, 5.0, 2.0, 0.1)
@@ -220,11 +215,7 @@ with st.sidebar:
     seed = st.number_input("Random seed", 0, 9999, 0, 1)
     run = st.button("Jalankan FCM", type="primary", width="stretch")
 
-if fx == fy:
-    st.warning("Pilih dua fitur yang berbeda.")
-    st.stop()
-
-ix, iy = cols.index(fx), cols.index(fy)
+ix, iy = COLS.index(fx), COLS.index(fy)
 sub = raw[:, [ix, iy]]
 dat = sub[~np.isnan(sub).any(axis=1)]  # buang baris yang ada nilai '?'
 
