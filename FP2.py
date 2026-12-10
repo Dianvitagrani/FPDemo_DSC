@@ -1,10 +1,4 @@
-"""
-Fuzzy C-Means (FCM) Clustering - UCI Heart Disease (Cleveland)
-EB234603 Fundamental of Intelligent System
 
-Jalankan:  streamlit run app.py
-File 'processed.cleveland.data' harus satu folder dengan app.py
-"""
 import math
 import os
 
@@ -15,44 +9,42 @@ import streamlit as st
 DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "processed.cleveland.data")
 COLS = ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
         "thalach", "exang", "oldpeak", "slope", "ca", "thal", "num"]
-# ---- Palet warna UI (hanya untuk tampilan web; grafik matplotlib tetap standar) ----
-CHALK = "#E3D6BF"      # warna dasar (background halaman)
-AMARANTH = "#933B5B"   # aksen utama: judul, tombol utama, slider, tab aktif
-THULIAN = "#B5728A"    # aksen kedua: border kartu, tombol download, hover
-BROOK = "#AABAAE"      # sidebar, kotak hasil
-OLIVE = "#9F9679"      # garis, header tabel, border input
-INK = "#3B1B28"        # turunan Amaranth yang gelap, khusus teks
-PAPER = "#F3ECDD"      # turunan Chalk yang terang, khusus latar kartu / input
+CHALK = "#E3D6BF"     
+AMARANTH = "#933B5B"  
+THULIAN = "#B5728A"    
+BROOK = "#AABAAE"     
+OLIVE = "#9F9679"      
+INK = "#3B1B28"        
+PAPER = "#F3ECDD"      
 PLOT_COLORS = ["red", "orange", "green", "blue", "purple", "brown", "pink", "gray"]
 
 
-# ----------------------------------------------------------------------
-# FCM (struktur sama dengan kode dosen: FCM Code 1 & 2)
-# ----------------------------------------------------------------------
+#FCM
 class FCM:
-    def __init__(self, dat, c=3, weight=2, tolerance=0.01, max_iter=300, seed=0):
+    def __init__(self, dat, c=3, weight=2, tolerance=0.01, max_iter=300, seed=0): #STATE AWAL
         self.dat = np.array(dat, dtype=float)
         self.n_dat = len(self.dat)
-        self.c = c                  # number of cluster
-        self.weight = weight        # fuzzy weight (m')
-        self.tolerance = tolerance  # error tolerance each iteration
-        self.max_iter = max_iter
-        self.rng = np.random.RandomState(seed)
-
-    def power(self, dat):
-        out = []
-        for i in range(len(dat)):
-            out.append([j ** self.weight for j in dat[i]])
-        return np.array(out)
+        self.c = c                                  #INPUT NILAI CLUSTER
+        self.weight = weight                        #INPUT NILAI M'
+        self.tolerance = tolerance                  #INPUT NILAI TOLERANSI ERROR TIAP ITERASI
+        self.max_iter = max_iter                    #INPUT MAXIMAL ITERATION
+        self.rng = np.random.RandomState(seed)      
 
     def init_u(self):
         self.u = np.zeros((self.c, self.n_dat))
         for i in range(self.n_dat):
-            temp = self.rng.randint(0, self.c)  # randomize the u matrix
-            self.u[temp, i] = 0.999             # value is not 1 to avoid zero division
+            temp = self.rng.randint(0, self.c) 
+            self.u[temp, i] = 0.999             #TIDAK = 1 UNTUK MENGHINDARI ZERO DIVISION 
 
+#FUNGSI UTK MEMANGKATKAN ELEMEN MATRIKS DENGAN M'
+    def power(self, dat):
+        out = []
+        for i in range(len(dat)):
+            out.append([j ** self.weight for j in dat[i]]) 
+        return np.array(out)
+
+#HITUNG CLUSTER CENTER VECTOR
     def calc_center(self):
-        # calculate the center vector (v)
         num = np.matmul(self.power(self.u), self.dat)
         den = [[0 for i in range(1)] for j in range(len(self.u))]
         for i in range(len(self.u)):
@@ -60,8 +52,8 @@ class FCM:
                 den[i][0] += (self.u[i][j]) ** self.weight
         self.v = np.divide(num, den)
 
+#HITUNG DISTANCE (EUCLADIAN DISTANCE ANTARA DATA X DAN CLUSTER CENTER V)
     def calc_distance(self):
-        # calculate the distance (d) between each data and center vector
         self.d = [[0 for i in range(len(self.dat))] for j in range(len(self.v))]
         for i in range(len(self.v)):
             for k in range(len(self.dat)):
@@ -70,8 +62,8 @@ class FCM:
                     temp += (self.dat[k][j] - self.v[i][j]) ** 2
                 self.d[i][k] = np.sqrt(temp)
 
+#UPDATE U VALUE
     def update_u(self):
-        # update the u value
         self.u_last = self.u
         self.u = np.zeros((self.c, self.n_dat))
         for i in range(len(self.v)):
@@ -79,7 +71,7 @@ class FCM:
                 temp = 0
                 for j in range(len(self.v)):
                     temp += (self.d[i][k] / self.d[j][k]) ** (2 / (self.weight - 1))
-                if math.isnan(temp ** -1):  # division with 0 can occurred if center = data
+                if math.isnan(temp ** -1):  
                     self.u[i][k] = 1
                 else:
                     self.u[i][k] = temp ** -1
@@ -114,9 +106,7 @@ class FCM:
         return mu
 
 
-# ----------------------------------------------------------------------
-# Data
-# ----------------------------------------------------------------------
+#SPLIT DATA
 def parse_data(text):
     rows = []
     for line in text.splitlines():
@@ -133,10 +123,6 @@ def to_csv(header, rows):
         lines.append(",".join(str(v) for v in r))
     return "\n".join(lines)
 
-
-# ----------------------------------------------------------------------
-# UI
-# ----------------------------------------------------------------------
 st.set_page_config(page_title="Fuzzy C-Means - Heart Disease", layout="wide")
 st.markdown(f"""<style>
 :root {{ color-scheme: light; }}
