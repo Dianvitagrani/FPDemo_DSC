@@ -34,7 +34,7 @@ class FCM:
         self.u = np.zeros((self.c, self.n_dat))
         for i in range(self.n_dat):
             temp = self.rng.randint(0, self.c) 
-            self.u[temp, i] = 0.999             #TIDAK = 1 UNTUK MENGHINDARI ZERO DIVISION 
+            self.u[temp, i] = 0.999             #TIDAK = 1 UTK MENGHINDARI ZERO DIVISION 
 
 #FUNGSI UTK MEMANGKATKAN ELEMEN MATRIKS DENGAN M'
     def power(self, dat):
