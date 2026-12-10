@@ -85,17 +85,15 @@ class FCM:
                 self.calc_center()
                 self.calc_distance()
                 self.update_u()
-                # fungsi objektif J = sum(u^m * d^2)
-                self.history.append(float(np.sum(self.power(self.u) * np.array(self.d) ** 2)))
+                self.history.append(float(np.sum(self.power(self.u) * np.array(self.d) ** 2))) #MENGUKUR SEBERAPA RAPAT CLUSTERNYA
                 self.n_iter = it
                 if np.linalg.norm(self.u - self.u_last) <= self.tolerance:
                     break
         self.labels = np.argmax(self.u, axis=0)
-        self.pc = float(np.sum(self.u ** 2) / self.n_dat)  # partition coefficient
+        self.pc = float(np.sum(self.u ** 2) / self.n_dat)  #PARTITION COEFF
         return self
 
     def membership(self, x):
-        # derajat keanggotaan untuk 1 data baru terhadap pusat cluster yang sudah jadi
         d = [max(np.sqrt(np.sum((np.array(x) - self.v[i]) ** 2)), 1e-10) for i in range(self.c)]
         mu = []
         for i in range(self.c):
