@@ -31,7 +31,7 @@ INK = "#3B1E54"         # Grape Ink, untuk teks (kontras tinggi)
 for _k, _v in {
     "theme.base": "light",
     "theme.primaryColor": RASPBERRY,
-    "theme.backgroundColor": BG,
+    "theme.backgroundColor": LEMON,
     "theme.secondaryBackgroundColor": LILAC,
     "theme.textColor": INK,
 }.items():
@@ -46,7 +46,7 @@ st.markdown(
     f"""
     <style>
     :root {{ color-scheme: light; }}
-    .stApp {{ background-color: {BG}; }}
+    .stApp {{ background-color: {LEMON}; }}
     [data-testid="stHeader"] {{ background: transparent; }}
     [data-testid="stSidebar"] {{ background-color: {LILAC}; }}
     .stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp div,
@@ -61,11 +61,11 @@ st.markdown(
         background-color: {RASPBERRY}; color: {INK}; border: 2px solid {INK};
         border-radius: 8px; padding: 0.6rem 1.2rem; font-weight: 700;
     }}
-    .stButton > button:hover, .stDownloadButton > button:hover {{ background-color: {LEMON}; color: {INK}; border-color: {INK}; }}
+    .stButton > button:hover, .stDownloadButton > button:hover {{ background-color: {LILAC}; color: {INK}; border-color: {INK}; }}
     .stButton > button p, .stDownloadButton > button p {{ color: inherit; }}
     .hero {{
         background-color: {RASPBERRY}; padding: 1.6rem 2rem; border-radius: 12px;
-        border-bottom: 8px solid {LEMON}; margin-bottom: 1.2rem;
+        border-bottom: 8px solid {BLUEBERRY}; margin-bottom: 1.2rem;
     }}
     .hero h1 {{ color: {INK}; margin: 0; font-size: 2rem; }}
     .hero p {{ color: {INK}; margin: 0.3rem 0 0 0; font-size: 1.05rem; }}
@@ -76,6 +76,7 @@ st.markdown(
     .metric-box.blue {{ background-color: {BLUEBERRY}; border-left-color: {LEMON}; }}
     .metric-box .lbl {{ font-size: 0.85rem; color: {INK}; }}
     .metric-box .val {{ font-size: 1.6rem; font-weight: 700; color: {INK}; }}
+    [data-testid="stAlert"] {{ background-color: {BLUEBERRY}; border-radius: 12px; }}
     [data-testid="stDataFrame"] {{ border: 2px solid {LILAC}; border-radius: 8px; }}
     </style>
     """,
