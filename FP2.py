@@ -203,10 +203,10 @@ with st.sidebar:
 
 ix, iy = COLS.index(fx), COLS.index(fy)
 sub = raw[:, [ix, iy]]
-dat = sub[~np.isnan(sub).any(axis=1)]  # buang baris yang ada nilai '?'
+dat = sub[~np.isnan(sub).any(axis=1)] 
 
 st.subheader("Data")
-st.write(f"Jumlah data: **{len(dat)}** | Fitur: **{fx}**, **{fy}**")
+st.write(f"Jumlah data: **{len(dat)}** | **{fx}**, **{fy}**")
 st.table([{"Fitur": name, "Min": dat[:, k].min(), "Maks": dat[:, k].max(),
            "Rata-rata": round(float(dat[:, k].mean()), 3),
            "Std": round(float(dat[:, k].std()), 3)}
@@ -228,7 +228,7 @@ if "model" not in st.session_state:
     ax.set_ylabel(fy)
     ax.grid(True)
     st.pyplot(fig)
-    st.info("Atur parameter di sidebar lalu klik **Jalankan FCM**.")
+    st.info("Atur Parameter dan **Jalankan FCM**.")
 else:
     # sudah diproses: plot Data (kiri) dan FCM Clustering (kanan) muncul di bagian yang sama
     model = st.session_state["model"]
