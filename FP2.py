@@ -177,7 +177,7 @@ button[data-testid="stBaseButton-primary"]:hover {{ background: {THULIAN} !impor
               border-radius: 6px; color: {INK}; }}
 </style>""", unsafe_allow_html=True)
 st.title("Fuzzy C-Means Clustering")
-st.caption("Dataset: UCI Heart Disease (Cleveland) | EB234603 Fundamental of Intelligent System")
+st.caption("Dataset: UCI Heart Disease (Processed Cleveland)")
 
 raw = None
 if os.path.exists(DATA_FILE):
