@@ -19,20 +19,23 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------
 # PALETTE
 # ----------------------------------------------------------------------------
-RASPBERRY = "#F2619C"   # Raspberry Rose
-LILAC = "#E7BEF8"       # Soft Lilac
-BLUEBERRY = "#93ABD9"   # Blueberry Milk
-LEMON = "#EDE986"       # Lemon Cream
-# warna tambahan yang sinkron (turunan palette)
-BG = "#FDFBE6"          # tint Lemon Cream, untuk background
-INK = "#3B1E54"         # Grape Ink, untuk teks (kontras tinggi)
+CREAMSICLE = "#ffefba"
+IBIS = "#fbceb7"
+SEAFAIR = "#b2f9e7"
+BUNNY = "#ffe7ff"
+CHANGELING = "#f4adcf"
+PARIS_PINK = "#d86d9c"
+INDIGO = "#a4a2cc"
+MAUVE = "#a76e9c"
+# warna tambahan yang sinkron (turunan Mauve Memento) untuk teks
+INK = "#3D1F3A"
 
 # paksa tema light langsung dari kode (pengganti config.toml)
 for _k, _v in {
     "theme.base": "light",
-    "theme.primaryColor": RASPBERRY,
-    "theme.backgroundColor": LEMON,
-    "theme.secondaryBackgroundColor": LILAC,
+    "theme.primaryColor": PARIS_PINK,
+    "theme.backgroundColor": CREAMSICLE,
+    "theme.secondaryBackgroundColor": INDIGO,
     "theme.textColor": INK,
 }.items():
     try:
@@ -46,38 +49,38 @@ st.markdown(
     f"""
     <style>
     :root {{ color-scheme: light; }}
-    .stApp {{ background-color: {LEMON}; }}
+    .stApp {{ background-color: {CREAMSICLE}; }}
     [data-testid="stHeader"] {{ background: transparent; }}
-    [data-testid="stSidebar"] {{ background-color: {LILAC}; }}
+    [data-testid="stSidebar"] {{ background-color: {INDIGO}; }}
     .stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp div,
     [data-testid="stSidebar"] * {{ color: {INK}; }}
     h1, h2, h3, h4 {{ color: {INK}; font-family: Georgia, 'Times New Roman', serif; }}
     /* input, selectbox, number input */
     [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="base-input"],
-    .stNumberInput input {{ background-color: {BG} !important; color: {INK} !important; }}
-    [data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background-color: {BG} !important; color: {INK} !important; }}
-    [data-baseweb="popover"] li:hover {{ background-color: {LEMON} !important; }}
+    .stNumberInput input {{ background-color: {BUNNY} !important; color: {INK} !important; }}
+    [data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background-color: {BUNNY} !important; color: {INK} !important; }}
+    [data-baseweb="popover"] li:hover {{ background-color: {IBIS} !important; }}
     .stButton > button, .stDownloadButton > button {{
-        background-color: {RASPBERRY}; color: {INK}; border: 2px solid {INK};
+        background-color: {PARIS_PINK}; color: {INK}; border: 2px solid {INK};
         border-radius: 8px; padding: 0.6rem 1.2rem; font-weight: 700;
     }}
-    .stButton > button:hover, .stDownloadButton > button:hover {{ background-color: {LILAC}; color: {INK}; border-color: {INK}; }}
+    .stButton > button:hover, .stDownloadButton > button:hover {{ background-color: {CHANGELING}; color: {INK}; border-color: {INK}; }}
     .stButton > button p, .stDownloadButton > button p {{ color: inherit; }}
     .hero {{
-        background-color: {RASPBERRY}; padding: 1.6rem 2rem; border-radius: 12px;
-        border-bottom: 8px solid {BLUEBERRY}; margin-bottom: 1.2rem;
+        background-color: {PARIS_PINK}; padding: 1.6rem 2rem; border-radius: 12px;
+        border-bottom: 8px solid {SEAFAIR}; margin-bottom: 1.2rem;
     }}
     .hero h1 {{ color: {INK}; margin: 0; font-size: 2rem; }}
     .hero p {{ color: {INK}; margin: 0.3rem 0 0 0; font-size: 1.05rem; }}
     .metric-box {{
-        background-color: {LILAC}; border-radius: 12px; padding: 1rem 1.2rem;
-        border-left: 8px solid {RASPBERRY};
+        background-color: {CHANGELING}; border-radius: 12px; padding: 1rem 1.2rem;
+        border-left: 8px solid {PARIS_PINK};
     }}
-    .metric-box.blue {{ background-color: {BLUEBERRY}; border-left-color: {LEMON}; }}
+    .metric-box.blue {{ background-color: {SEAFAIR}; border-left-color: {MAUVE}; }}
     .metric-box .lbl {{ font-size: 0.85rem; color: {INK}; }}
     .metric-box .val {{ font-size: 1.6rem; font-weight: 700; color: {INK}; }}
-    [data-testid="stAlert"] {{ background-color: {BLUEBERRY}; border-radius: 12px; }}
-    [data-testid="stDataFrame"] {{ border: 2px solid {LILAC}; border-radius: 8px; }}
+    [data-testid="stAlert"] {{ background-color: {SEAFAIR}; border-radius: 12px; }}
+    [data-testid="stDataFrame"] {{ border: 2px solid {CHANGELING}; border-radius: 8px; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -197,8 +200,8 @@ def col(hist, key):
 
 
 def style_ax(fig, ax):
-    fig.patch.set_facecolor(BG)
-    ax.set_facecolor(BG)
+    fig.patch.set_facecolor(BUNNY)
+    ax.set_facecolor(BUNNY)
     for s in ax.spines.values():
         s.set_color(INK)
     ax.tick_params(colors=INK)
@@ -210,13 +213,13 @@ def style_ax(fig, ax):
 def plot_convergence(hist):
     fig, ax = plt.subplots(figsize=(6, 3.6))
     g, best, mean = col(hist, "Generasi"), col(hist, "Best Fitness"), col(hist, "Mean Fitness")
-    ax.plot(g, best, color=RASPBERRY, lw=2.6, label="Best fitness")
-    ax.plot(g, mean, color=BLUEBERRY, lw=2.4, label="Mean fitness")
-    ax.fill_between(g, mean, best, color=LILAC, alpha=0.7)
+    ax.plot(g, best, color=PARIS_PINK, lw=2.6, label="Best fitness")
+    ax.plot(g, mean, color=INDIGO, lw=2.4, label="Mean fitness")
+    ax.fill_between(g, mean, best, color=CHANGELING, alpha=0.7)
     ax.set_xlabel("Generasi")
     ax.set_ylabel("Fitness  1/(1+f)")
     ax.set_title("Konvergensi fitness")
-    ax.legend(facecolor=BG, edgecolor=INK, labelcolor=INK)
+    ax.legend(facecolor=BUNNY, edgecolor=INK, labelcolor=INK)
     style_ax(fig, ax)
     fig.tight_layout()
     return fig
@@ -225,8 +228,8 @@ def plot_convergence(hist):
 def plot_error(hist):
     fig, ax = plt.subplots(figsize=(6, 3.6))
     g, f = col(hist, "Generasi"), col(hist, "Best f(x,y)") + 1e-12
-    ax.semilogy(g, f, color=RASPBERRY, lw=2.6)
-    ax.fill_between(g, 1e-12, f, color=LILAC, alpha=0.8)
+    ax.semilogy(g, f, color=PARIS_PINK, lw=2.6)
+    ax.fill_between(g, 1e-12, f, color=CHANGELING, alpha=0.8)
     ax.set_xlabel("Generasi")
     ax.set_ylabel("f(x,y)  (skala log)")
     ax.set_title("Nilai persamaan terbaik per generasi")
@@ -243,15 +246,15 @@ def plot_population(snapshots, lo, hi, best_xy):
     Z = np.log10(objective(X, Y) + 1e-3)
     for ax, g in zip(axes[0], gens):
         ax.contourf(X, Y, Z, levels=14, cmap=matplotlib.colors.LinearSegmentedColormap.from_list(
-            "pal", [BG, BLUEBERRY]), alpha=0.9)
+            "pal", [BUNNY, INDIGO]), alpha=0.9)
         xs, ys = snapshots[g]
-        ax.scatter(xs, ys, s=22, color=LILAC, edgecolor=INK, linewidth=0.7, label="Populasi")
-        ax.scatter([1], [3], marker="*", s=240, color=RASPBERRY, edgecolor=INK, zorder=5, label="Optimum (1, 3)")
+        ax.scatter(xs, ys, s=22, color=SEAFAIR, edgecolor=INK, linewidth=0.7, label="Populasi")
+        ax.scatter([1], [3], marker="*", s=240, color=PARIS_PINK, edgecolor=INK, zorder=5, label="Optimum (1, 3)")
         ax.set_title(f"Generasi {g}")
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         style_ax(fig, ax)
-    axes[0][0].legend(facecolor=BG, edgecolor=INK, labelcolor=INK, fontsize=8, loc="lower right")
+    axes[0][0].legend(facecolor=BUNNY, edgecolor=INK, labelcolor=INK, fontsize=8, loc="lower right")
     fig.tight_layout()
     return fig
 
