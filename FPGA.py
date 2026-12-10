@@ -4,11 +4,12 @@ Genetic Algorithm - optimasi x dan y untuk persamaan
 Solusi analitik: x = 1, y = 3  (f = 0)
 
 Jalankan:  streamlit run ga_app.py
-Library :  pip install streamlit numpy pandas matplotlib
+Library :  pip install streamlit numpy matplotlib
 """
 
 import numpy as np
-import pandas as pd
+import csv
+import io
 import streamlit as st
 import matplotlib
 
@@ -18,43 +19,64 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------
 # PALETTE
 # ----------------------------------------------------------------------------
-SEA_PINK = "#E098AC"
-BEET_RED = "#68002C"
-CRYSTAL_BLUE = "#A6C9DD"
-LEMON_ICING = "#FFF8D5"
-RUM_RAISIN = "#441910"
+RASPBERRY = "#F2619C"   # Raspberry Rose
+LILAC = "#E7BEF8"       # Soft Lilac
+BLUEBERRY = "#93ABD9"   # Blueberry Milk
+LEMON = "#EDE986"       # Lemon Cream
+# warna tambahan yang sinkron (turunan palette)
+BG = "#FDFBE6"          # tint Lemon Cream, untuk background
+INK = "#3B1E54"         # Grape Ink, untuk teks (kontras tinggi)
+
+# paksa tema light langsung dari kode (pengganti config.toml)
+for _k, _v in {
+    "theme.base": "light",
+    "theme.primaryColor": RASPBERRY,
+    "theme.backgroundColor": BG,
+    "theme.secondaryBackgroundColor": LILAC,
+    "theme.textColor": INK,
+}.items():
+    try:
+        st._config.set_option(_k, _v)
+    except Exception:
+        pass
 
 st.set_page_config(page_title="Genetic Algorithm", page_icon="🧬", layout="wide")
 
 st.markdown(
     f"""
     <style>
-    .stApp {{ background-color: {LEMON_ICING}; color: {RUM_RAISIN}; }}
+    :root {{ color-scheme: light; }}
+    .stApp {{ background-color: {BG}; }}
     [data-testid="stHeader"] {{ background: transparent; }}
-    [data-testid="stSidebar"] {{ background-color: {CRYSTAL_BLUE}; }}
-    [data-testid="stSidebar"] * {{ color: {RUM_RAISIN}; }}
-    h1, h2, h3, h4 {{ color: {BEET_RED}; font-family: Georgia, 'Times New Roman', serif; }}
-    p, label, span, li, div {{ color: {RUM_RAISIN}; }}
-    .stButton > button {{
-        background-color: {BEET_RED}; color: {LEMON_ICING}; border: none;
-        border-radius: 6px; padding: 0.6rem 1.2rem; font-weight: 600;
+    [data-testid="stSidebar"] {{ background-color: {LILAC}; }}
+    .stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp div,
+    [data-testid="stSidebar"] * {{ color: {INK}; }}
+    h1, h2, h3, h4 {{ color: {INK}; font-family: Georgia, 'Times New Roman', serif; }}
+    /* input, selectbox, number input */
+    [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="base-input"],
+    .stNumberInput input {{ background-color: {BG} !important; color: {INK} !important; }}
+    [data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background-color: {BG} !important; color: {INK} !important; }}
+    [data-baseweb="popover"] li:hover {{ background-color: {LEMON} !important; }}
+    .stButton > button, .stDownloadButton > button {{
+        background-color: {RASPBERRY}; color: {INK}; border: 2px solid {INK};
+        border-radius: 8px; padding: 0.6rem 1.2rem; font-weight: 700;
     }}
-    .stButton > button:hover {{ background-color: {SEA_PINK}; color: {RUM_RAISIN}; }}
-    .stButton > button p {{ color: inherit; }}
+    .stButton > button:hover, .stDownloadButton > button:hover {{ background-color: {LEMON}; color: {INK}; border-color: {INK}; }}
+    .stButton > button p, .stDownloadButton > button p {{ color: inherit; }}
     .hero {{
-        background-color: {BEET_RED}; padding: 1.6rem 2rem; border-radius: 10px;
-        border-bottom: 6px solid {SEA_PINK}; margin-bottom: 1.2rem;
+        background-color: {RASPBERRY}; padding: 1.6rem 2rem; border-radius: 12px;
+        border-bottom: 8px solid {LEMON}; margin-bottom: 1.2rem;
     }}
-    .hero h1 {{ color: {LEMON_ICING}; margin: 0; font-size: 2rem; }}
-    .hero p {{ color: {SEA_PINK}; margin: 0.3rem 0 0 0; font-size: 1.05rem; }}
+    .hero h1 {{ color: {INK}; margin: 0; font-size: 2rem; }}
+    .hero p {{ color: {INK}; margin: 0.3rem 0 0 0; font-size: 1.05rem; }}
     .metric-box {{
-        background-color: {SEA_PINK}; border-radius: 10px; padding: 1rem 1.2rem;
-        border-left: 6px solid {BEET_RED};
+        background-color: {LILAC}; border-radius: 12px; padding: 1rem 1.2rem;
+        border-left: 8px solid {RASPBERRY};
     }}
-    .metric-box.blue {{ background-color: {CRYSTAL_BLUE}; }}
-    .metric-box .lbl {{ font-size: 0.85rem; color: {BEET_RED}; }}
-    .metric-box .val {{ font-size: 1.6rem; font-weight: 700; color: {RUM_RAISIN}; }}
-    [data-testid="stDataFrame"] {{ border: 2px solid {SEA_PINK}; border-radius: 8px; }}
+    .metric-box.blue {{ background-color: {BLUEBERRY}; border-left-color: {LEMON}; }}
+    .metric-box .lbl {{ font-size: 0.85rem; color: {INK}; }}
+    .metric-box .val {{ font-size: 1.6rem; font-weight: 700; color: {INK}; }}
+    [data-testid="stDataFrame"] {{ border: 2px solid {LILAC}; border-radius: 8px; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -163,32 +185,37 @@ def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, cx, elite, seed, tol):
         pop = np.array(new_pop[:pop_size])
 
     final_x, final_y = decode(pop, n_bits, lo, hi)
-    return pd.DataFrame(history), snapshots, (final_x, final_y)
+    return history, snapshots, (final_x, final_y)
 
 
 # ----------------------------------------------------------------------------
 # PLOT HELPERS
 # ----------------------------------------------------------------------------
+def col(hist, key):
+    return np.array([h[key] for h in hist])
+
+
 def style_ax(fig, ax):
-    fig.patch.set_facecolor(LEMON_ICING)
-    ax.set_facecolor(LEMON_ICING)
+    fig.patch.set_facecolor(BG)
+    ax.set_facecolor(BG)
     for s in ax.spines.values():
-        s.set_color(RUM_RAISIN)
-    ax.tick_params(colors=RUM_RAISIN)
-    ax.xaxis.label.set_color(RUM_RAISIN)
-    ax.yaxis.label.set_color(RUM_RAISIN)
-    ax.title.set_color(BEET_RED)
+        s.set_color(INK)
+    ax.tick_params(colors=INK)
+    ax.xaxis.label.set_color(INK)
+    ax.yaxis.label.set_color(INK)
+    ax.title.set_color(INK)
 
 
 def plot_convergence(hist):
     fig, ax = plt.subplots(figsize=(6, 3.6))
-    ax.plot(hist["Generasi"], hist["Best Fitness"], color=BEET_RED, lw=2.4, label="Best fitness")
-    ax.plot(hist["Generasi"], hist["Mean Fitness"], color=SEA_PINK, lw=2.4, label="Mean fitness")
-    ax.fill_between(hist["Generasi"], hist["Mean Fitness"], hist["Best Fitness"], color=CRYSTAL_BLUE, alpha=0.6)
+    g, best, mean = col(hist, "Generasi"), col(hist, "Best Fitness"), col(hist, "Mean Fitness")
+    ax.plot(g, best, color=RASPBERRY, lw=2.6, label="Best fitness")
+    ax.plot(g, mean, color=BLUEBERRY, lw=2.4, label="Mean fitness")
+    ax.fill_between(g, mean, best, color=LILAC, alpha=0.7)
     ax.set_xlabel("Generasi")
     ax.set_ylabel("Fitness  1/(1+f)")
     ax.set_title("Konvergensi fitness")
-    ax.legend(facecolor=LEMON_ICING, edgecolor=RUM_RAISIN, labelcolor=RUM_RAISIN)
+    ax.legend(facecolor=BG, edgecolor=INK, labelcolor=INK)
     style_ax(fig, ax)
     fig.tight_layout()
     return fig
@@ -196,8 +223,9 @@ def plot_convergence(hist):
 
 def plot_error(hist):
     fig, ax = plt.subplots(figsize=(6, 3.6))
-    ax.semilogy(hist["Generasi"], hist["Best f(x,y)"] + 1e-12, color=BEET_RED, lw=2.4)
-    ax.fill_between(hist["Generasi"], 1e-12, hist["Best f(x,y)"] + 1e-12, color=SEA_PINK, alpha=0.5)
+    g, f = col(hist, "Generasi"), col(hist, "Best f(x,y)") + 1e-12
+    ax.semilogy(g, f, color=RASPBERRY, lw=2.6)
+    ax.fill_between(g, 1e-12, f, color=LILAC, alpha=0.8)
     ax.set_xlabel("Generasi")
     ax.set_ylabel("f(x,y)  (skala log)")
     ax.set_title("Nilai persamaan terbaik per generasi")
@@ -214,15 +242,15 @@ def plot_population(snapshots, lo, hi, best_xy):
     Z = np.log10(objective(X, Y) + 1e-3)
     for ax, g in zip(axes[0], gens):
         ax.contourf(X, Y, Z, levels=14, cmap=matplotlib.colors.LinearSegmentedColormap.from_list(
-            "pal", [LEMON_ICING, CRYSTAL_BLUE]), alpha=0.9)
+            "pal", [BG, BLUEBERRY]), alpha=0.9)
         xs, ys = snapshots[g]
-        ax.scatter(xs, ys, s=22, color=SEA_PINK, edgecolor=BEET_RED, linewidth=0.7, label="Populasi")
-        ax.scatter([1], [3], marker="*", s=240, color=BEET_RED, edgecolor=RUM_RAISIN, zorder=5, label="Optimum (1, 3)")
+        ax.scatter(xs, ys, s=22, color=LILAC, edgecolor=INK, linewidth=0.7, label="Populasi")
+        ax.scatter([1], [3], marker="*", s=240, color=RASPBERRY, edgecolor=INK, zorder=5, label="Optimum (1, 3)")
         ax.set_title(f"Generasi {g}")
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         style_ax(fig, ax)
-    axes[0][0].legend(facecolor=LEMON_ICING, edgecolor=RUM_RAISIN, labelcolor=RUM_RAISIN, fontsize=8, loc="lower right")
+    axes[0][0].legend(facecolor=BG, edgecolor=INK, labelcolor=INK, fontsize=8, loc="lower right")
     fig.tight_layout()
     return fig
 
@@ -280,7 +308,7 @@ if res is None:
 
 hist, snaps, final_pop = res
 lo_r, hi_r = st.session_state.params
-best = hist.iloc[-1]
+best = hist[-1]
 
 c1, c2, c3, c4 = st.columns(4)
 with c1:
@@ -306,10 +334,19 @@ st.subheader("Sebaran populasi pada peta f(x, y)")
 st.pyplot(plot_population(snaps, lo_r, hi_r, (best["Best x"], best["Best y"])))
 
 st.subheader("Riwayat per generasi")
-st.dataframe(hist.round(8), width='stretch', hide_index=True)
+st.dataframe(
+    [{k: (round(v, 8) if isinstance(v, float) else v) for k, v in h.items()} for h in hist],
+    width="stretch",
+    hide_index=True,
+)
+
+buf = io.StringIO()
+writer = csv.DictWriter(buf, fieldnames=list(hist[0].keys()))
+writer.writeheader()
+writer.writerows(hist)
 st.download_button(
     "Unduh riwayat (CSV)",
-    hist.to_csv(index=False).encode("utf-8"),
+    buf.getvalue().encode("utf-8"),
     file_name="ga_history.csv",
     mime="text/csv",
 )
