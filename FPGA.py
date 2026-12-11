@@ -19,22 +19,21 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------
 # PALETTE
 # ----------------------------------------------------------------------------
-CREAMSICLE = "#ffefba"
 IBIS = "#fbceb7"
-SEAFAIR = "#b2f9e7"
 BUNNY = "#ffe7ff"
 CHANGELING = "#f4adcf"
 PARIS_PINK = "#d86d9c"
 INDIGO = "#a4a2cc"
 MAUVE = "#a76e9c"
 # warna tambahan yang sinkron (turunan Mauve Memento) untuk teks
+CARD = "#FFF6FF"   # tint Bunny Tail untuk kartu/grafik/input
 INK = "#3D1F3A"
 
 # paksa tema light langsung dari kode (pengganti config.toml)
 for _k, _v in {
     "theme.base": "light",
     "theme.primaryColor": PARIS_PINK,
-    "theme.backgroundColor": CREAMSICLE,
+    "theme.backgroundColor": BUNNY,
     "theme.secondaryBackgroundColor": INDIGO,
     "theme.textColor": INK,
 }.items():
@@ -49,7 +48,7 @@ st.markdown(
     f"""
     <style>
     :root {{ color-scheme: light; }}
-    .stApp {{ background-color: {CREAMSICLE}; }}
+    .stApp {{ background-color: {BUNNY}; }}
     [data-testid="stHeader"] {{ background: transparent; }}
     [data-testid="stSidebar"] {{ background-color: {INDIGO}; }}
     .stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp div,
@@ -57,8 +56,8 @@ st.markdown(
     h1, h2, h3, h4 {{ color: {INK}; font-family: Georgia, 'Times New Roman', serif; }}
     /* input, selectbox, number input */
     [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="base-input"],
-    .stNumberInput input {{ background-color: {BUNNY} !important; color: {INK} !important; }}
-    [data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background-color: {BUNNY} !important; color: {INK} !important; }}
+    .stNumberInput input {{ background-color: {CARD} !important; color: {INK} !important; }}
+    [data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background-color: {CARD} !important; color: {INK} !important; }}
     [data-baseweb="popover"] li:hover {{ background-color: {IBIS} !important; }}
     .stButton > button, .stDownloadButton > button {{
         background-color: {PARIS_PINK}; color: {INK}; border: 2px solid {INK};
@@ -68,7 +67,7 @@ st.markdown(
     .stButton > button p, .stDownloadButton > button p {{ color: inherit; }}
     .hero {{
         background-color: {PARIS_PINK}; padding: 1.6rem 2rem; border-radius: 12px;
-        border-bottom: 8px solid {SEAFAIR}; margin-bottom: 1.2rem;
+        border-bottom: 8px solid {IBIS}; margin-bottom: 1.2rem;
     }}
     .hero h1 {{ color: {INK}; margin: 0; font-size: 2rem; }}
     .hero p {{ color: {INK}; margin: 0.3rem 0 0 0; font-size: 1.05rem; }}
@@ -76,10 +75,10 @@ st.markdown(
         background-color: {CHANGELING}; border-radius: 12px; padding: 1rem 1.2rem;
         border-left: 8px solid {PARIS_PINK};
     }}
-    .metric-box.blue {{ background-color: {SEAFAIR}; border-left-color: {MAUVE}; }}
+    .metric-box.blue {{ background-color: {INDIGO}; border-left-color: {MAUVE}; }}
     .metric-box .lbl {{ font-size: 0.85rem; color: {INK}; }}
     .metric-box .val {{ font-size: 1.6rem; font-weight: 700; color: {INK}; }}
-    [data-testid="stAlert"] {{ background-color: {SEAFAIR}; border-radius: 12px; }}
+    [data-testid="stAlert"] {{ background-color: {IBIS}; border-radius: 12px; }}
     [data-testid="stDataFrame"] {{ border: 2px solid {CHANGELING}; border-radius: 8px; }}
     </style>
     """,
@@ -200,8 +199,8 @@ def col(hist, key):
 
 
 def style_ax(fig, ax):
-    fig.patch.set_facecolor(BUNNY)
-    ax.set_facecolor(BUNNY)
+    fig.patch.set_facecolor(CARD)
+    ax.set_facecolor(CARD)
     for s in ax.spines.values():
         s.set_color(INK)
     ax.tick_params(colors=INK)
@@ -219,7 +218,7 @@ def plot_convergence(hist):
     ax.set_xlabel("Generasi")
     ax.set_ylabel("Fitness  1/(1+f)")
     ax.set_title("Konvergensi fitness")
-    ax.legend(facecolor=BUNNY, edgecolor=INK, labelcolor=INK)
+    ax.legend(facecolor=CARD, edgecolor=INK, labelcolor=INK)
     style_ax(fig, ax)
     fig.tight_layout()
     return fig
@@ -246,15 +245,15 @@ def plot_population(snapshots, lo, hi, best_xy):
     Z = np.log10(objective(X, Y) + 1e-3)
     for ax, g in zip(axes[0], gens):
         ax.contourf(X, Y, Z, levels=14, cmap=matplotlib.colors.LinearSegmentedColormap.from_list(
-            "pal", [BUNNY, INDIGO]), alpha=0.9)
+            "pal", [CARD, INDIGO]), alpha=0.9)
         xs, ys = snapshots[g]
-        ax.scatter(xs, ys, s=22, color=SEAFAIR, edgecolor=INK, linewidth=0.7, label="Populasi")
+        ax.scatter(xs, ys, s=22, color=IBIS, edgecolor=INK, linewidth=0.7, label="Populasi")
         ax.scatter([1], [3], marker="*", s=240, color=PARIS_PINK, edgecolor=INK, zorder=5, label="Optimum (1, 3)")
         ax.set_title(f"Generasi {g}")
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         style_ax(fig, ax)
-    axes[0][0].legend(facecolor=BUNNY, edgecolor=INK, labelcolor=INK, fontsize=8, loc="lower right")
+    axes[0][0].legend(facecolor=CARD, edgecolor=INK, labelcolor=INK, fontsize=8, loc="lower right")
     fig.tight_layout()
     return fig
 
