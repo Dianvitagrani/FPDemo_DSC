@@ -115,11 +115,6 @@ def roulette(fit, n, rng):
     return rng.choice(len(fit), size=n, p=p)
 
 
-def tournament(fit, n, rng, k=3):
-    idx = rng.integers(0, len(fit), size=(n, k))
-    return idx[np.arange(n), np.argmax(fit[idx], axis=1)]
-
-
 def crossover(p1, p2, pc, rng):
     """One-point crossover. Return anak1, anak2, dan keterangan (untuk tabel)."""
     c1, c2 = p1.copy(), p2.copy()
@@ -143,7 +138,7 @@ def bits(c, n_bits):
     return t[:n_bits] + " | " + t[n_bits:]
 
 
-def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, elite, seed, tol):
+def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, elite, seed, tol):
     rng = np.random.default_rng(seed)
     L = 2 * n_bits
     pop = rng.integers(0, 2, size=(pop_size, L))
@@ -181,9 +176,8 @@ def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, elite, seed, tol):
         # --- seleksi + crossover + mutasi ---
         n_need = pop_size - elite
         n_pairs = (n_need + 1) // 2
-        picker = roulette if sel == "Roulette wheel" else tournament
-        ia = picker(fit, n_pairs, rng)
-        ib = picker(fit, n_pairs, rng)
+        ia = roulette(fit, n_pairs, rng)
+        ib = roulette(fit, n_pairs, rng)
         for i in range(n_pairs):
             c1, c2, info = crossover(pop[ia[i]], pop[ib[i]], pc, rng)
             after_cx = (c1.copy(), c2.copy())
@@ -294,7 +288,7 @@ with st.sidebar:
     n_gen = st.slider("Maksimum generasi", 10, 500, 100, 10)
     n_bits = st.slider("Bit per variabel", 4, 24, 8)
     lo, hi = st.slider("Rentang x dan y", -20.0, 20.0, (-10.0, 10.0), 0.5)
-    sel = st.selectbox("Metode seleksi", ["Roulette wheel", "Tournament"])
+    st.markdown("**Metode seleksi:** Roulette wheel")
     st.markdown("**Metode crossover:** One-point")
     pc = st.slider("Probabilitas crossover (pc)", 0.0, 1.0, 0.8, 0.05)
     L = 2 * n_bits
@@ -309,10 +303,10 @@ if "result" not in st.session_state:
 
 if st.button("Jalankan GA"):
     st.session_state.result = run_ga(
-        pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, min(elite, pop_size), int(seed), tol
+        pop_size, n_gen, n_bits, lo, hi, pc, pm, min(elite, pop_size), int(seed), tol
     )
     st.session_state.params = (lo, hi)
-    st.session_state.cfg = {"n_bits": n_bits, "sel": sel, "elite": min(elite, pop_size)}
+    st.session_state.cfg = {"n_bits": n_bits, "elite": min(elite, pop_size)}
 
 res = st.session_state.result
 if res is None:
@@ -368,8 +362,7 @@ with tab1:
             "f(x,y)": round(float(E["f"][i]), 5),
             "Fitness": round(float(E["fit"][i]), 5),
         }
-        if cfg["sel"] == "Roulette wheel":
-            row["Peluang roulette (%)"] = round(float(E["fit"][i] / total * 100), 2)
+        row["Peluang roulette (%)"] = round(float(E["fit"][i] / total * 100), 2)
         row["Status"] = "elit" if i in E["elite"] else ""
         rows.append(row)
     st.dataframe(rows, width="stretch", hide_index=True)
@@ -381,7 +374,7 @@ if not E["pairs"]:
             st.info(msg)
 else:
     with tab2:
-        st.write(f"Metode: **{cfg['sel']}**. Individu elit ({len(E['elite'])}) disalin langsung ke generasi berikutnya: "
+        st.write(f"Metode: **Roulette wheel**. Individu elit ({len(E['elite'])}) disalin langsung ke generasi berikutnya: "
                  + (", ".join(f"No {i + 1}" for i in E["elite"]) or "tidak ada") + ".")
         st.dataframe(
             [{"Pasangan": k + 1,
