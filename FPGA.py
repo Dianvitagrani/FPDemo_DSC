@@ -420,7 +420,10 @@ else:
         st.caption("Slide 19  |  kode: crossover")
         st.write("One-point: pilih satu titik potong, lalu tukar bagian ekor dua orang tua. Terjadi dengan peluang pc.")
         st.dataframe(
-            [{"Pasangan": k + 1, "Crossover": p["cx"],
+            [{"Pasangan": k + 1,
+              "Orang tua 1": f"No {p['p1'] + 1}  ({bits(E['pop'][p['p1']], nb)})",
+              "Orang tua 2": f"No {p['p2'] + 1}  ({bits(E['pop'][p['p2']], nb)})",
+              "Crossover": p["cx"],
               "Anak 1": bits(p["cx_kids"][0], nb), "Anak 2": bits(p["cx_kids"][1], nb)}
              for k, p in enumerate(E["pairs"])],
             width="stretch", hide_index=True)
