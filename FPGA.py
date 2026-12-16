@@ -72,7 +72,8 @@ st.markdown(
 )
 
 
-N_BITS = 4  #JUMLAH BIT PER VARIABEL (X, Y)
+N_BITS = 4  #JUMLAH BIT PER VARIABEL (X, Y) -> kromosom 8 bit
+LO, HI = 0.0, float(2**N_BITS - 1)  #0 SAMPAI 15: bit langsung jadi bilangan desimal
 MAX_GEN = 500  #GENERASI MAKSIMAL
 
 
@@ -86,7 +87,8 @@ def fitness_fn(x, y):
 
 
 def decode(pop, n_bits, lo, hi):
-    """Biner -> real. pop shape: (N, 2*n_bits). Gen pertama x, gen kedua y."""
+    """Biner -> real. pop shape: (N, 2*n_bits). Gen pertama x, gen kedua y.
+    Dengan lo=0 dan hi=2^n-1, hasilnya sama dengan nilai desimal bit itu sendiri."""
     weights = 2 ** np.arange(n_bits - 1, -1, -1)
     max_int = 2**n_bits - 1
     xi = pop[:, :n_bits] @ weights
@@ -274,7 +276,8 @@ with st.sidebar:
     pop_size = st.slider("Ukuran populasi", 10, 300, 60, 10)
     n_bits = N_BITS
     st.markdown(f"**Bit per variabel:** {N_BITS}")
-    lo, hi = st.slider("Rentang x dan y", -20.0, 20.0, (-10.0, 10.0), 0.5)
+    lo, hi = LO, HI
+    st.markdown(f"**Nilai x dan y:** bit langsung jadi desimal (0 sampai {int(HI)})")
     st.markdown("**Metode seleksi:** Roulette wheel")
     st.markdown("**Metode crossover:** One-point")
     pc = st.slider("Probabilitas crossover (pc)", 0.0, 1.0, 0.8, 0.05)
@@ -307,16 +310,16 @@ best = hist[-1]
 
 c1, c2, c3, c4 = st.columns(4)
 with c1:
-    metric("Best x", f"{best['Best x']:.5f}")
+    metric("Best x", f"{best['Best x']:.0f}")
 with c2:
-    metric("Best y", f"{best['Best y']:.5f}", blue=True)
+    metric("Best y", f"{best['Best y']:.0f}", blue=True)
 with c3:
     metric("f(x, y)", f"{best['Best f(x,y)']:.3e}")
 with c4:
     metric("Generasi berjalan", f"{int(best['Generasi'])}", blue=True)
 
 st.caption("x = 1 dan y = 3. Selisih terhadap hasil GA: "
-           f"|Δx| = {abs(best['Best x'] - 1):.5f}, |Δy| = {abs(best['Best y'] - 3):.5f}")
+           f"|Δx| = {abs(best['Best x'] - 1):.0f}, |Δy| = {abs(best['Best y'] - 3):.0f}")
 
 st.subheader("Konvergensi")
 col_a, col_b = st.columns(2)
@@ -333,7 +336,7 @@ last_gen = len(log) - 1
 g = st.slider("Pilih generasi", 0, last_gen, 0) if last_gen > 0 else 0
 E = log[g]
 nb, n_elite, tol_used = cfg["n_bits"], cfg["elite"], cfg["tol"]
-st.caption(f"Generasi {g} dari {last_gen}. Satu kromosom = 16 bit, dipisah jadi kolom Bit x (8 bit) dan Bit y (8 bit).")
+st.caption(f"Generasi {g} dari {last_gen}. Satu kromosom = {2 * nb} bit, dipisah jadi kolom Bit x ({nb} bit) dan Bit y ({nb} bit).")
 
 
 def source_label(gen_idx, i):
@@ -359,7 +362,7 @@ def gy(c):
 
 
 def flip_label(pos):
-    """Posisi bit 1..16 -> 'x3' atau 'y5' (bit ke-3 milik x, bit ke-5 milik y)."""
+    """Posisi bit 1..8 -> 'x3' atau 'y2' (bit ke-3 milik x, bit ke-2 milik y)."""
     return f"x{pos}" if pos <= nb else f"y{pos - nb}"
 
 
@@ -380,14 +383,13 @@ with t1:
 
 with t2:
     st.markdown("**Rumus:**")
-    st.latex(r"x = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_x}{2^{n} - 1}")
-    st.latex(r"y = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_y}{2^{n} - 1}")
+    st.latex(r"x = B_x \qquad y = B_y")
     st.latex(r"f(x,y) = (x + 2y - 7)^2 + (2x + y - 5)^2")
     st.latex(r"\text{fitness} = \frac{1}{1 + f(x,y)}")
-    st.caption("B = nilai desimal dari bit, n = 8 bit per variabel. f kecil berarti fitness besar.")
+    st.caption(f"B = nilai desimal dari bit, n = {nb} bit per variabel (0 sampai {2**nb - 1}). f kecil berarti fitness besar.")
     st.dataframe(
         [{"No": i + 1, "Bit x": gx(E["pop"][i]), "Bit y": gy(E["pop"][i]),
-          "x": round(float(E["x"][i]), 4), "y": round(float(E["y"][i]), 4),
+          "x": int(round(float(E["x"][i]))), "y": int(round(float(E["y"][i]))),
           "f(x,y)": round(float(E["f"][i]), 5), "Fitness": round(float(E["fit"][i]), 5)}
          for i in range(len(E["pop"]))],
         width="stretch", hide_index=True)
@@ -421,7 +423,7 @@ else:
         st.latex(r"\text{crossover terjadi jika } r < p_c \quad (r = \text{angka acak } 0 \text{ sampai } 1)")
         st.latex(r"\text{Anak 1} = P1[1..c] + P2[c+1..L]")
         st.latex(r"\text{Anak 2} = P2[1..c] + P1[c+1..L]")
-        st.caption("c = titik potong acak, L = panjang kromosom = 16 bit (8 bit x lalu 8 bit y).")
+        st.caption(f"c = titik potong acak, L = panjang kromosom = {2 * nb} bit ({nb} bit x lalu {nb} bit y).")
         st.write("**Orang tua yang dikawinkan:**")
         st.dataframe(parents_rows(), width="stretch", hide_index=True)
         st.write("**Anak hasil crossover:**")
@@ -434,7 +436,7 @@ else:
     with t5:
         st.markdown("**Rumus:**")
         st.latex(r"r_k < p_m \;\Rightarrow\; b_k^{baru} = 1 - b_k^{lama}")
-        st.caption("r = angka acak untuk tiap bit. 'Bit berubah' x3 artinya bit ke-3 milik x, y5 artinya bit ke-5 milik y.")
+        st.caption("r = angka acak untuk tiap bit. 'Bit berubah' x3 artinya bit ke-3 milik x, y2 artinya bit ke-2 milik y.")
         mrows = []
         for k, p in enumerate(E["pairs"]):
             for n in (0, 1):
