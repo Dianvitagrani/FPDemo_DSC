@@ -277,9 +277,8 @@ with st.sidebar:
     n_bits = N_BITS
     st.markdown(f"**Bit per variabel:** {N_BITS}")
     lo, hi = LO, HI
-    st.markdown(f"**Nilai x dan y:** bit langsung jadi desimal (0 sampai {int(HI)})")
     st.markdown("**Metode seleksi:** Roulette wheel")
-    st.markdown("**Metode crossover:** One-point")
+    st.markdown("**Metode crossover:** One point")
     pc = st.slider("Probabilitas crossover (pc)", 0.0, 1.0, 0.8, 0.05)
     L = 2 * n_bits
     pm = st.slider("Probabilitas mutasi per bit (pm)", 0.0, 0.2, round(1 / L, 3), 0.001, format="%.3f")
