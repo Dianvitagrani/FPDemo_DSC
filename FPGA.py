@@ -120,35 +120,35 @@ def tournament(fit, n, rng, k=3):
     return idx[np.arange(n), np.argmax(fit[idx], axis=1)]
 
 
-def crossover(p1, p2, pc, kind, rng):
+def crossover(p1, p2, pc, rng):
+    """One-point crossover. Return anak1, anak2, dan keterangan (untuk tabel)."""
     c1, c2 = p1.copy(), p2.copy()
     if rng.random() >= pc:
-        return c1, c2
-    L = len(p1)
-    if kind == "One-point":
-        cut = rng.integers(1, L)
-        c1[cut:], c2[cut:] = p2[cut:], p1[cut:]
-    elif kind == "Two-point":
-        a, b = sorted(rng.choice(np.arange(1, L), size=2, replace=False))
-        c1[a:b], c2[a:b] = p2[a:b], p1[a:b]
-    else:  # Uniform
-        mask = rng.random(L) < 0.5
-        c1[mask], c2[mask] = p2[mask], p1[mask]
-    return c1, c2
+        return c1, c2, "tidak terjadi (anak = orang tua)"
+    cut = int(rng.integers(1, len(p1)))
+    c1[cut:], c2[cut:] = p2[cut:], p1[cut:]
+    return c1, c2, f"one-point, titik potong setelah bit ke-{cut}"
 
 
 def mutate(chrom, pm, rng):
+    """Return kromosom setelah mutasi dan daftar posisi bit (mulai 1) yang dibalik."""
     flip = rng.random(len(chrom)) < pm
     chrom[flip] ^= 1
-    return chrom
+    return chrom, [int(i) + 1 for i in np.where(flip)[0]]
 
 
-def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, cx, elite, seed, tol):
+def bits(c, n_bits):
+    """Tampilkan kromosom sebagai teks: bit x | bit y."""
+    t = "".join(str(int(v)) for v in c)
+    return t[:n_bits] + " | " + t[n_bits:]
+
+
+def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, elite, seed, tol):
     rng = np.random.default_rng(seed)
     L = 2 * n_bits
     pop = rng.integers(0, 2, size=(pop_size, L))
 
-    history, snapshots = [], {}
+    history, snapshots, log = [], {}, []
     for gen in range(n_gen + 1):
         x, y = decode(pop, n_bits, lo, hi)
         fit = fitness_fn(x, y)
@@ -164,6 +164,10 @@ def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, cx, elite, seed, tol):
                 "Mean Fitness": fit.mean(),
             }
         )
+        order = np.argsort(-fit)
+        entry = {"gen": gen, "pop": pop.copy(), "x": x, "y": y, "f": f, "fit": fit,
+                 "elite": [int(i) for i in order[:elite]], "pairs": []}
+        log.append(entry)
         if gen in (0, n_gen // 2, n_gen):
             snapshots[gen] = (x.copy(), y.copy())
 
@@ -172,23 +176,28 @@ def run_ga(pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, cx, elite, seed, tol):
             break
 
         # --- elitisme ---
-        order = np.argsort(-fit)
         new_pop = [pop[i].copy() for i in order[:elite]]
 
         # --- seleksi + crossover + mutasi ---
         n_need = pop_size - elite
         n_pairs = (n_need + 1) // 2
         picker = roulette if sel == "Roulette wheel" else tournament
-        pa = pop[picker(fit, n_pairs, rng)]
-        pb = pop[picker(fit, n_pairs, rng)]
+        ia = picker(fit, n_pairs, rng)
+        ib = picker(fit, n_pairs, rng)
         for i in range(n_pairs):
-            c1, c2 = crossover(pa[i], pb[i], pc, cx, rng)
-            new_pop.append(mutate(c1, pm, rng))
-            new_pop.append(mutate(c2, pm, rng))
+            c1, c2, info = crossover(pop[ia[i]], pop[ib[i]], pc, rng)
+            after_cx = (c1.copy(), c2.copy())
+            c1, m1 = mutate(c1, pm, rng)
+            c2, m2 = mutate(c2, pm, rng)
+            entry["pairs"].append({"p1": int(ia[i]), "p2": int(ib[i]), "cx": info,
+                                   "cx_kids": after_cx, "mut_kids": (c1.copy(), c2.copy()),
+                                   "flips": (m1, m2)})
+            new_pop.append(c1)
+            new_pop.append(c2)
         pop = np.array(new_pop[:pop_size])
 
     final_x, final_y = decode(pop, n_bits, lo, hi)
-    return history, snapshots, (final_x, final_y)
+    return history, snapshots, (final_x, final_y), log
 
 
 # ----------------------------------------------------------------------------
@@ -283,15 +292,15 @@ with st.sidebar:
     st.header("Parameter GA")
     pop_size = st.slider("Ukuran populasi", 10, 300, 60, 10)
     n_gen = st.slider("Maksimum generasi", 10, 500, 100, 10)
-    n_bits = st.slider("Bit per variabel", 8, 24, 16)
+    n_bits = st.slider("Bit per variabel", 4, 24, 8)
     lo, hi = st.slider("Rentang x dan y", -20.0, 20.0, (-10.0, 10.0), 0.5)
     sel = st.selectbox("Metode seleksi", ["Roulette wheel", "Tournament"])
-    cx = st.selectbox("Metode crossover", ["One-point", "Two-point", "Uniform"])
+    st.markdown("**Metode crossover:** One-point")
     pc = st.slider("Probabilitas crossover (pc)", 0.0, 1.0, 0.8, 0.05)
     L = 2 * n_bits
     pm = st.slider("Probabilitas mutasi per bit (pm)", 0.0, 0.2, round(1 / L, 3), 0.001, format="%.3f")
     elite = st.slider("Jumlah elitisme", 0, 10, 2)
-    tol = st.number_input("Berhenti jika f(x,y) ≤", value=1e-6, format="%.0e")
+    tol = st.number_input("Berhenti jika f(x,y) ≤", value=1e-2, format="%.0e")
     seed = st.number_input("Random seed", value=42, step=1)
     st.caption(f"Panjang kromosom = 2 × {n_bits} = {L} bit")
 
@@ -300,16 +309,18 @@ if "result" not in st.session_state:
 
 if st.button("Jalankan GA"):
     st.session_state.result = run_ga(
-        pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, cx, min(elite, pop_size), int(seed), tol
+        pop_size, n_gen, n_bits, lo, hi, pc, pm, sel, min(elite, pop_size), int(seed), tol
     )
     st.session_state.params = (lo, hi)
+    st.session_state.cfg = {"n_bits": n_bits, "sel": sel, "elite": min(elite, pop_size)}
 
 res = st.session_state.result
 if res is None:
     st.info("Atur parameter di sidebar, lalu klik **Jalankan GA**.")
     st.stop()
 
-hist, snaps, final_pop = res
+hist, snaps, final_pop, log = res
+cfg = st.session_state.cfg
 lo_r, hi_r = st.session_state.params
 best = hist[-1]
 
@@ -335,6 +346,67 @@ with col_b:
 
 st.subheader("Sebaran populasi pada peta f(x, y)")
 st.pyplot(plot_population(snaps, lo_r, hi_r, (best["Best x"], best["Best y"])))
+
+st.subheader("Tabel per generasi dan per tahap")
+last_gen = len(log) - 1
+g = st.slider("Pilih generasi", 0, last_gen, 0) if last_gen > 0 else 0
+E = log[g]
+nb = cfg["n_bits"]
+st.caption(f"Generasi {g} dari {last_gen}. Kromosom ditulis: bit x | bit y.")
+
+tab1, tab2, tab3, tab4 = st.tabs(["1. Populasi dan fitness", "2. Seleksi", "3. Crossover", "4. Mutasi"])
+
+with tab1:
+    total = E["fit"].sum()
+    rows = []
+    for i in range(len(E["pop"])):
+        row = {
+            "No": i + 1,
+            "Kromosom": bits(E["pop"][i], nb),
+            "x": round(float(E["x"][i]), 4),
+            "y": round(float(E["y"][i]), 4),
+            "f(x,y)": round(float(E["f"][i]), 5),
+            "Fitness": round(float(E["fit"][i]), 5),
+        }
+        if cfg["sel"] == "Roulette wheel":
+            row["Peluang roulette (%)"] = round(float(E["fit"][i] / total * 100), 2)
+        row["Status"] = "elit" if i in E["elite"] else ""
+        rows.append(row)
+    st.dataframe(rows, width="stretch", hide_index=True)
+
+if not E["pairs"]:
+    msg = "Ini generasi terakhir, jadi tidak ada tahap seleksi, crossover, dan mutasi setelahnya."
+    for t in (tab2, tab3, tab4):
+        with t:
+            st.info(msg)
+else:
+    with tab2:
+        st.write(f"Metode: **{cfg['sel']}**. Individu elit ({len(E['elite'])}) disalin langsung ke generasi berikutnya: "
+                 + (", ".join(f"No {i + 1}" for i in E["elite"]) or "tidak ada") + ".")
+        st.dataframe(
+            [{"Pasangan": k + 1,
+              "Orang tua 1": f"No {p['p1'] + 1}  ({bits(E['pop'][p['p1']], nb)})",
+              "Orang tua 2": f"No {p['p2'] + 1}  ({bits(E['pop'][p['p2']], nb)})"}
+             for k, p in enumerate(E["pairs"])],
+            width="stretch", hide_index=True)
+    with tab3:
+        st.dataframe(
+            [{"Pasangan": k + 1, "Crossover": p["cx"],
+              "Anak 1": bits(p["cx_kids"][0], nb), "Anak 2": bits(p["cx_kids"][1], nb)}
+             for k, p in enumerate(E["pairs"])],
+            width="stretch", hide_index=True)
+    with tab4:
+        def flips_txt(f):
+            return ", ".join(str(i) for i in f) if f else "-"
+        st.dataframe(
+            [{"Pasangan": k + 1,
+              "Anak 1 sebelum": bits(p["cx_kids"][0], nb), "Bit berubah 1": flips_txt(p["flips"][0]),
+              "Anak 1 sesudah": bits(p["mut_kids"][0], nb),
+              "Anak 2 sebelum": bits(p["cx_kids"][1], nb), "Bit berubah 2": flips_txt(p["flips"][1]),
+              "Anak 2 sesudah": bits(p["mut_kids"][1], nb)}
+             for k, p in enumerate(E["pairs"])],
+            width="stretch", hide_index=True)
+        st.caption("Hasil mutasi inilah (ditambah individu elit) yang menjadi populasi generasi berikutnya.")
 
 st.subheader("Riwayat per generasi")
 st.dataframe(
