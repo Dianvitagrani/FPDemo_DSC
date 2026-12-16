@@ -282,7 +282,7 @@ with st.sidebar:
     pc = st.slider("Probabilitas crossover (pc)", 0.0, 1.0, 0.8, 0.05)
     L = 2 * n_bits
     pm = st.slider("Probabilitas mutasi per bit (pm)", 0.0, 0.2, round(1 / L, 3), 0.001, format="%.3f")
-    elite = st.slider("Jumlah elitisme", 0, 10, 2)
+    elite = st.slider("Jumlah elitisme", 0, 10, 1)
     tol = st.number_input("Berhenti jika f(x,y) ≤", value=1e-2, format="%.0e")
     seed = st.number_input("Random seed", value=42, step=1)
 
