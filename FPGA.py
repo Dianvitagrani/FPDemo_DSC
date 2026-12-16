@@ -400,8 +400,8 @@ if not E["pairs"]:
 else:
     def parents_rows():
         return [{"Pasangan": k + 1,
-                 "OT1 bit x": gx(E["pop"][p["p1"]]), "OT1 bit y": gy(E["pop"][p["p1"]]),
-                 "OT2 bit x": gx(E["pop"][p["p2"]]), "OT2 bit y": gy(E["pop"][p["p2"]])}
+                 "Parent 1 bit x": gx(E["pop"][p["p1"]]), "Parent 1 bit y": gy(E["pop"][p["p1"]]),
+                 "Parent 2 bit x": gx(E["pop"][p["p2"]]), "Parent 2 bit y": gy(E["pop"][p["p2"]])}
                 for k, p in enumerate(E["pairs"])]
 
     with t3:
