@@ -7,6 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+#COLOR PALLETTE
 IBIS = "#fbceb7"
 BUNNY = "#ffe7ff"
 CHANGELING = "#f4adcf"
@@ -78,17 +79,16 @@ MAX_GEN = 500  #GENERASI MAKSIMAL
 
 
 #LOGIKA GA
+#RUMUS PERSAMAAN
 def objective(x, y):
     return (x + 2 * y - 7) ** 2 + (2 * x + y - 5) ** 2
 
+#RUMUS FITNESS
 def fitness_fn(x, y):
-    """Semakin kecil f, semakin besar fitness (maksimum = 1 saat f = 0)."""
     return 1.0 / (1.0 + objective(x, y))
 
-
+#UBAH BIT JADI DESIMAL
 def decode(pop, n_bits, lo, hi):
-    """Biner -> real. pop shape: (N, 2*n_bits). Gen pertama x, gen kedua y.
-    Dengan lo=0 dan hi=2^n-1, hasilnya sama dengan nilai desimal bit itu sendiri."""
     weights = 2 ** np.arange(n_bits - 1, -1, -1)
     max_int = 2**n_bits - 1
     xi = pop[:, :n_bits] @ weights
@@ -97,14 +97,13 @@ def decode(pop, n_bits, lo, hi):
     y = lo + (hi - lo) * yi / max_int
     return x, y
 
-
+#RUMUS PELUANG ROULETTE 
 def roulette(fit, n, rng):
     p = fit / fit.sum()
     return rng.choice(len(fit), size=n, p=p)
 
-
+#CROSSOVER
 def crossover(p1, p2, pc, rng):
-    """One-point crossover. Return anak1, anak2, dan keterangan (untuk tabel)."""
     c1, c2 = p1.copy(), p2.copy()
     if rng.random() >= pc:
         return c1, c2, "tidak terjadi (anak = orang tua)", None
@@ -112,20 +111,18 @@ def crossover(p1, p2, pc, rng):
     c1[cut:], c2[cut:] = p2[cut:], p1[cut:]
     return c1, c2, f"one point, titik potong setelah bit ke-{cut}", cut
 
-
+#MUTASI
 def mutate(chrom, pm, rng):
-    """Return kromosom setelah mutasi dan daftar posisi bit (mulai 1) yang dibalik."""
     flip = rng.random(len(chrom)) < pm
     chrom[flip] ^= 1
     return chrom, [int(i) + 1 for i in np.where(flip)[0]]
 
-
+#PISAHIN X Y
 def split_bits(c, n_bits):
-    """Pisahkan kromosom jadi dua teks: bit untuk x dan bit untuk y."""
     t = "".join(str(int(v)) for v in c)
     return t[:n_bits], t[n_bits:]
 
-
+#REPLACEMENT
 def run_ga(pop_size, n_bits, lo, hi, pc, pm, elite, seed, tol):
     rng = np.random.default_rng(seed)
     L = 2 * n_bits
@@ -155,10 +152,10 @@ def run_ga(pop_size, n_bits, lo, hi, pc, pm, elite, seed, tol):
         if f[b] <= tol or gen == MAX_GEN:
             break
 
-        # --- elitisme ---
+        #ELIT
         new_pop = [pop[i].copy() for i in order[:elite]]
 
-        # --- seleksi + crossover + mutasi ---
+        #SELEKSI + CROSSOVER + MUTASI
         n_need = pop_size - elite
         n_pairs = (n_need + 1) // 2
         ia = roulette(fit, n_pairs, rng)
@@ -183,9 +180,7 @@ def run_ga(pop_size, n_bits, lo, hi, pc, pm, elite, seed, tol):
     return history, snapshots, (final_x, final_y), log
 
 
-# ----------------------------------------------------------------------------
-# PLOT HELPERS
-# ----------------------------------------------------------------------------
+#PLOT GRAFIK
 def col(hist, key):
     return np.array([h[key] for h in hist])
 
@@ -258,9 +253,7 @@ def metric(label, value, blue=False):
     )
 
 
-# ----------------------------------------------------------------------------
-# UI
-# ----------------------------------------------------------------------------
+#UI
 st.markdown(
     """
     <div class="hero">
