@@ -86,6 +86,9 @@ st.markdown(
 )
 
 
+N_BITS = 8  # jumlah bit per variabel (tetap)
+
+
 # ----------------------------------------------------------------------------
 # GENETIC ALGORITHM
 # ----------------------------------------------------------------------------
@@ -286,7 +289,8 @@ with st.sidebar:
     st.header("Parameter GA")
     pop_size = st.slider("Ukuran populasi", 10, 300, 60, 10)
     n_gen = st.slider("Maksimum generasi", 10, 500, 100, 10)
-    n_bits = st.slider("Bit per variabel", 4, 24, 8)
+    n_bits = N_BITS
+    st.markdown(f"**Bit per variabel:** {N_BITS} (tetap)")
     lo, hi = st.slider("Rentang x dan y", -20.0, 20.0, (-10.0, 10.0), 0.5)
     st.markdown("**Metode seleksi:** Roulette wheel")
     st.markdown("**Metode crossover:** One-point")
