@@ -72,8 +72,8 @@ st.markdown(
 )
 
 
-N_BITS = 4  #JUMLAH BIT PER VARIABEL (X, Y) -> kromosom 8 bit
-LO, HI = 0.0, float(2**N_BITS - 1)  #0 SAMPAI 15: bit langsung jadi bilangan desimal
+N_BITS = 4  #JUMLAH BIT PER VARIABEL (X, Y) 
+LO, HI = 0.0, float(2**N_BITS - 1)  
 MAX_GEN = 500  #GENERASI MAKSIMAL
 
 
