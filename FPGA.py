@@ -1,12 +1,3 @@
-"""
-Genetic Algorithm - optimasi x dan y untuk persamaan
-    f(x, y) = (x + 2y - 7)^2 + (2x + y - 5)^2 = 0
-Solusi analitik: x = 1, y = 3  (f = 0)
-
-Jalankan:  streamlit run ga_app.py
-Library :  pip install streamlit numpy matplotlib
-"""
-
 import numpy as np
 import csv
 import io
@@ -16,20 +7,15 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# ----------------------------------------------------------------------------
-# PALETTE
-# ----------------------------------------------------------------------------
 IBIS = "#fbceb7"
 BUNNY = "#ffe7ff"
 CHANGELING = "#f4adcf"
 PARIS_PINK = "#d86d9c"
 INDIGO = "#a4a2cc"
 MAUVE = "#a76e9c"
-# warna tambahan yang sinkron (turunan Mauve Memento) untuk teks
-CARD = "#FFF6FF"   # tint Bunny Tail untuk kartu/grafik/input
+CARD = "#FFF6FF"   
 INK = "#3D1F3A"
 
-# paksa tema light langsung dari kode (pengganti config.toml)
 for _k, _v in {
     "theme.base": "light",
     "theme.primaryColor": PARIS_PINK,
@@ -86,17 +72,13 @@ st.markdown(
 )
 
 
-N_BITS = 8  # jumlah bit per variabel (tetap)
-MAX_GEN = 500  # pengaman saja: GA berhenti otomatis saat f <= batas, ini cuma mencegah loop tak berujung
+N_BITS = 4  #JUMLAH BIT PER VARIABEL (X, Y)
+MAX_GEN = 500  #GENERASI MAKSIMAL
 
 
-# ----------------------------------------------------------------------------
-# GENETIC ALGORITHM
-# ----------------------------------------------------------------------------
+#LOGIKA GA
 def objective(x, y):
-    """f(x,y) yang ingin diminimalkan (target = 0)."""
     return (x + 2 * y - 7) ** 2 + (2 * x + y - 5) ** 2
-
 
 def fitness_fn(x, y):
     """Semakin kecil f, semakin besar fitness (maksimum = 1 saat f = 0)."""
@@ -126,7 +108,7 @@ def crossover(p1, p2, pc, rng):
         return c1, c2, "tidak terjadi (anak = orang tua)", None
     cut = int(rng.integers(1, len(p1)))
     c1[cut:], c2[cut:] = p2[cut:], p1[cut:]
-    return c1, c2, f"one-point, titik potong setelah bit ke-{cut}", cut
+    return c1, c2, f"one point, titik potong setelah bit ke-{cut}", cut
 
 
 def mutate(chrom, pm, rng):
@@ -291,7 +273,7 @@ with st.sidebar:
     st.header("Parameter GA")
     pop_size = st.slider("Ukuran populasi", 10, 300, 60, 10)
     n_bits = N_BITS
-    st.markdown(f"**Bit per variabel:** {N_BITS} (tetap)")
+    st.markdown(f"**Bit per variabel:** {N_BITS}")
     lo, hi = st.slider("Rentang x dan y", -20.0, 20.0, (-10.0, 10.0), 0.5)
     st.markdown("**Metode seleksi:** Roulette wheel")
     st.markdown("**Metode crossover:** One-point")
@@ -301,8 +283,7 @@ with st.sidebar:
     elite = st.slider("Jumlah elitisme", 0, 10, 2)
     tol = st.number_input("Berhenti jika f(x,y) ≤", value=1e-2, format="%.0e")
     seed = st.number_input("Random seed", value=42, step=1)
-    st.caption(f"GA berhenti otomatis saat f(x,y) ≤ batas (pengaman: maks {MAX_GEN} generasi).")
-    st.caption(f"Panjang kromosom = 2 × {n_bits} = {L} bit")
+
 
 if "result" not in st.session_state:
     st.session_state.result = None
@@ -334,7 +315,7 @@ with c3:
 with c4:
     metric("Generasi berjalan", f"{int(best['Generasi'])}", blue=True)
 
-st.caption("Solusi analitik: x = 1 dan y = 3. Selisih terhadap hasil GA: "
+st.caption("x = 1 dan y = 3. Selisih terhadap hasil GA: "
            f"|Δx| = {abs(best['Best x'] - 1):.5f}, |Δy| = {abs(best['Best y'] - 3):.5f}")
 
 st.subheader("Konvergensi")
@@ -383,7 +364,6 @@ def flip_label(pos):
 
 
 with t1:
-    st.caption("Slide 12, 14, 15  |  kode: rng.integers(0, 2, ...)")
     st.markdown("**Rumus:**")
     st.latex(r"P(\text{bit}=0) = P(\text{bit}=1) = 0{,}5")
     if g == 0:
@@ -399,7 +379,6 @@ with t1:
     st.dataframe(rows, width="stretch", hide_index=True)
 
 with t2:
-    st.caption("Slide 16  |  kode: decode, objective, fitness_fn")
     st.markdown("**Rumus:**")
     st.latex(r"x = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_x}{2^{n} - 1}")
     st.latex(r"y = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_y}{2^{n} - 1}")
@@ -425,7 +404,6 @@ else:
                 for k, p in enumerate(E["pairs"])]
 
     with t3:
-        st.caption("Slide 17, 18  |  kode: roulette (dan elitisme di run_ga)")
         st.markdown("**Rumus:**")
         st.latex(r"P_i = \frac{\text{fitness}_i}{\sum_{j=1}^{N} \text{fitness}_j}")
         st.caption(f"Individu elit ({len(E['elite'])}) = individu dengan fitness terbesar, disalin langsung ke generasi berikutnya.")
@@ -439,7 +417,6 @@ else:
         st.write("**Pasangan orang tua yang terpilih:**")
         st.dataframe(parents_rows(), width="stretch", hide_index=True)
     with t4:
-        st.caption("Slide 19  |  kode: crossover")
         st.markdown("**Rumus:**")
         st.latex(r"\text{crossover terjadi jika } r < p_c \quad (r = \text{angka acak } 0 \text{ sampai } 1)")
         st.latex(r"\text{Anak 1} = P1[1..c] + P2[c+1..L]")
@@ -455,7 +432,6 @@ else:
              for k, p in enumerate(E["pairs"])],
             width="stretch", hide_index=True)
     with t5:
-        st.caption("Slide 20  |  kode: mutate")
         st.markdown("**Rumus:**")
         st.latex(r"r_k < p_m \;\Rightarrow\; b_k^{baru} = 1 - b_k^{lama}")
         st.caption("r = angka acak untuk tiap bit. 'Bit berubah' x3 artinya bit ke-3 milik x, y5 artinya bit ke-5 milik y.")
@@ -470,7 +446,6 @@ else:
                 })
         st.dataframe(mrows, width="stretch", hide_index=True)
     with t6:
-        st.caption("Slide 21  |  kode: bagian new_pop di run_ga")
         st.markdown("**Rumus:**")
         st.latex(r"N_{populasi} = N_{elit} + N_{anak}")
         n_pop = len(E["pop"])
@@ -484,7 +459,6 @@ else:
             width="stretch", hide_index=True)
 
 with t7:
-    st.caption("Slide 21  |  kode: if f[b] <= tol")
     st.markdown("**Rumus:**")
     st.latex(r"f_{terbaik} \le \text{batas berhenti} \;\Rightarrow\; \text{berhenti, jika tidak lanjut ke generasi berikutnya}")
     best_f = float(hist[g]["Best f(x,y)"])
