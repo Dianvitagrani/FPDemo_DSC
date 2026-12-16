@@ -287,21 +287,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-with st.expander("Rumus yang dipakai", expanded=True):
-    st.markdown("**Fungsi yang diminimalkan** (target f = 0):")
-    st.latex(r"f(x,y) = (x + 2y - 7)^2 + (2x + y - 5)^2")
-    st.markdown("**Bit jadi angka** (n = 8 bit, B = nilai desimal dari bit):")
-    st.latex(r"x = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_x}{2^{n} - 1} \qquad y = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_y}{2^{n} - 1}")
-    st.markdown("**Fitness** (f kecil, fitness besar):")
-    st.latex(r"\text{fitness} = \frac{1}{1 + f(x,y)}")
-    st.markdown("**Peluang terpilih pada roulette wheel:**")
-    st.latex(r"P_i = \frac{\text{fitness}_i}{\sum_{j=1}^{N} \text{fitness}_j}")
-    st.markdown("**Crossover one-point** (titik potong c, panjang kromosom L = 16):")
-    st.latex(r"\text{Anak 1} = P1[1..c] + P2[c+1..L] \qquad \text{Anak 2} = P2[1..c] + P1[c+1..L]")
-    st.markdown("**Mutasi:** tiap bit dibalik dengan peluang pm (patokan pm = 1/L).")
-    st.markdown("**Berhenti** jika:")
-    st.latex(r"f_{terbaik} \le \text{batas berhenti}")
-
 with st.sidebar:
     st.header("Parameter GA")
     pop_size = st.slider("Ukuran populasi", 10, 300, 60, 10)
@@ -399,6 +384,8 @@ def flip_label(pos):
 
 with t1:
     st.caption("Slide 12, 14, 15  |  kode: rng.integers(0, 2, ...)")
+    st.markdown("**Rumus:**")
+    st.latex(r"P(\text{bit}=0) = P(\text{bit}=1) = 0{,}5")
     if g == 0:
         st.write("Populasi awal dibuat **acak**: tiap bit bernilai 0 atau 1 dengan peluang sama.")
     else:
@@ -413,27 +400,18 @@ with t1:
 
 with t2:
     st.caption("Slide 16  |  kode: decode, objective, fitness_fn")
-    st.write("Bit diubah jadi x dan y, lalu dihitung f(x,y) dan fitness. Kolom 'Hitung ...' menunjukkan rumusnya dengan angka asli.")
-    top = 2**nb - 1
-
-    def num(v, d=3):
-        """Angka negatif diberi kurung supaya rumusnya tidak ambigu."""
-        return f"({v:.{d}f})" if v < 0 else f"{v:.{d}f}"
-
-    span = f"({num(hi_r, 1)} - {num(lo_r, 1)})"
-    rows = []
-    for i in range(len(E["pop"])):
-        xi, yi = float(E["x"][i]), float(E["y"][i])
-        bx, by = int(gx(E["pop"][i]), 2), int(gy(E["pop"][i]), 2)
-        fi, fiti = float(E["f"][i]), float(E["fit"][i])
-        rows.append({
-            "No": i + 1, "Bit x": gx(E["pop"][i]), "Bit y": gy(E["pop"][i]),
-            "Hitung x": f"{num(lo_r, 1)} + {span} x {bx}/{top} = {xi:.4f}",
-            "Hitung y": f"{num(lo_r, 1)} + {span} x {by}/{top} = {yi:.4f}",
-            "Hitung f(x,y)": f"({num(xi)} + 2x{num(yi)} - 7)^2 + (2x{num(xi)} + {num(yi)} - 5)^2 = {fi:.5f}",
-            "Hitung fitness": f"1 / (1 + {fi:.5f}) = {fiti:.5f}",
-        })
-    st.dataframe(rows, width="stretch", hide_index=True)
+    st.markdown("**Rumus:**")
+    st.latex(r"x = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_x}{2^{n} - 1}")
+    st.latex(r"y = x_{min} + (x_{max} - x_{min}) \cdot \frac{B_y}{2^{n} - 1}")
+    st.latex(r"f(x,y) = (x + 2y - 7)^2 + (2x + y - 5)^2")
+    st.latex(r"\text{fitness} = \frac{1}{1 + f(x,y)}")
+    st.caption("B = nilai desimal dari bit, n = 8 bit per variabel. f kecil berarti fitness besar.")
+    st.dataframe(
+        [{"No": i + 1, "Bit x": gx(E["pop"][i]), "Bit y": gy(E["pop"][i]),
+          "x": round(float(E["x"][i]), 4), "y": round(float(E["y"][i]), 4),
+          "f(x,y)": round(float(E["f"][i]), 5), "Fitness": round(float(E["fit"][i]), 5)}
+         for i in range(len(E["pop"]))],
+        width="stretch", hide_index=True)
 
 if not E["pairs"]:
     for t in (t3, t4, t5, t6):
@@ -448,13 +426,13 @@ else:
 
     with t3:
         st.caption("Slide 17, 18  |  kode: roulette (dan elitisme di run_ga)")
-        total = float(E["fit"].sum())
-        st.write("Roulette wheel: peluang terpilih = fitness individu / total fitness. "
-                 f"Individu elit ({len(E['elite'])}) disalin langsung ke generasi berikutnya. "
-                 f"Total fitness generasi ini = {total:.5f}.")
+        st.markdown("**Rumus:**")
+        st.latex(r"P_i = \frac{\text{fitness}_i}{\sum_{j=1}^{N} \text{fitness}_j}")
+        st.caption(f"Individu elit ({len(E['elite'])}) = individu dengan fitness terbesar, disalin langsung ke generasi berikutnya.")
+        total = E["fit"].sum()
         st.dataframe(
             [{"No": i + 1, "Fitness": round(float(E["fit"][i]), 5),
-              "Hitung peluang": f"{float(E['fit'][i]):.5f} / {total:.5f} = {float(E['fit'][i]) / total * 100:.2f}%",
+              "Peluang roulette (%)": round(float(E["fit"][i] / total * 100), 2),
               "Status": "elit" if i in E["elite"] else ""}
              for i in range(len(E["pop"]))],
             width="stretch", hide_index=True)
@@ -462,50 +440,42 @@ else:
         st.dataframe(parents_rows(), width="stretch", hide_index=True)
     with t4:
         st.caption("Slide 19  |  kode: crossover")
-        st.write("One-point: pilih satu titik potong c, lalu tukar bagian ekor dua orang tua. Terjadi dengan peluang pc. "
-                 "Bit dihitung urut 1 sampai 16 (8 bit x lalu 8 bit y).")
+        st.markdown("**Rumus:**")
+        st.latex(r"\text{crossover terjadi jika } r < p_c \quad (r = \text{angka acak } 0 \text{ sampai } 1)")
+        st.latex(r"\text{Anak 1} = P1[1..c] + P2[c+1..L]")
+        st.latex(r"\text{Anak 2} = P2[1..c] + P1[c+1..L]")
+        st.caption("c = titik potong acak, L = panjang kromosom = 16 bit (8 bit x lalu 8 bit y).")
         st.write("**Orang tua yang dikawinkan:**")
         st.dataframe(parents_rows(), width="stretch", hide_index=True)
         st.write("**Anak hasil crossover:**")
-        L = 2 * nb
-        crows = []
-        for k, p in enumerate(E["pairs"]):
-            p1 = "".join(map(str, E["pop"][p["p1"]])); p2 = "".join(map(str, E["pop"][p["p2"]]))
-            c = p["cut"]
-            if c is None:
-                rumus1 = rumus2 = "tidak ada crossover: anak = orang tua"
-            else:
-                rumus1 = f"OT1[1..{c}] + OT2[{c + 1}..{L}] = {p1[:c]} + {p2[c:]}"
-                rumus2 = f"OT2[1..{c}] + OT1[{c + 1}..{L}] = {p2[:c]} + {p1[c:]}"
-            crows.append({
-                "Pasangan": k + 1, "Titik potong c": str(c) if c is not None else "-",
-                "Hitung anak 1": rumus1, "Anak 1 bit x": gx(p["cx_kids"][0]), "Anak 1 bit y": gy(p["cx_kids"][0]),
-                "Hitung anak 2": rumus2, "Anak 2 bit x": gx(p["cx_kids"][1]), "Anak 2 bit y": gy(p["cx_kids"][1]),
-            })
-        st.dataframe(crows, width="stretch", hide_index=True)
+        st.dataframe(
+            [{"Pasangan": k + 1, "Crossover": p["cx"],
+              "Anak 1 bit x": gx(p["cx_kids"][0]), "Anak 1 bit y": gy(p["cx_kids"][0]),
+              "Anak 2 bit x": gx(p["cx_kids"][1]), "Anak 2 bit y": gy(p["cx_kids"][1])}
+             for k, p in enumerate(E["pairs"])],
+            width="stretch", hide_index=True)
     with t5:
         st.caption("Slide 20  |  kode: mutate")
-        st.write("Tiap bit anak dibalik dengan peluang pm. Rumus bit yang berubah: bit baru = 1 - bit lama. "
-                 "Kolom 'Bit berubah': x3 artinya bit ke-3 milik x, y5 artinya bit ke-5 milik y.")
+        st.markdown("**Rumus:**")
+        st.latex(r"r_k < p_m \;\Rightarrow\; b_k^{baru} = 1 - b_k^{lama}")
+        st.caption("r = angka acak untuk tiap bit. 'Bit berubah' x3 artinya bit ke-3 milik x, y5 artinya bit ke-5 milik y.")
         mrows = []
         for k, p in enumerate(E["pairs"]):
             for n in (0, 1):
-                before = "".join(map(str, p["cx_kids"][n]))
-                hitung = ", ".join(
-                    f"{flip_label(i)}: 1 - {before[i - 1]} = {1 - int(before[i - 1])}" for i in p["flips"][n]
-                ) or "tidak ada bit yang dibalik"
                 mrows.append({
                     "Pasangan": k + 1, "Anak": n + 1,
                     "Sebelum bit x": gx(p["cx_kids"][n]), "Sebelum bit y": gy(p["cx_kids"][n]),
-                    "Hitung mutasi": hitung,
+                    "Bit berubah": ", ".join(flip_label(i) for i in p["flips"][n]) or "-",
                     "Sesudah bit x": gx(p["mut_kids"][n]), "Sesudah bit y": gy(p["mut_kids"][n]),
                 })
         st.dataframe(mrows, width="stretch", hide_index=True)
     with t6:
         st.caption("Slide 21  |  kode: bagian new_pop di run_ga")
+        st.markdown("**Rumus:**")
+        st.latex(r"N_{populasi} = N_{elit} + N_{anak}")
         n_pop = len(E["pop"])
-        st.write(f"Populasi lama diganti. Rumus: populasi baru = {len(E['elite'])} elit + {n_pop - len(E['elite'])} anak = {n_pop} individu. "
-                 f"Ini populasi **generasi {g + 1}**:")
+        st.caption(f"{n_pop} = {len(E['elite'])} + {n_pop - len(E['elite'])}. Individu elit masuk lebih dulu, sisanya anak hasil mutasi. "
+                   f"Ini populasi generasi {g + 1}:")
         nxt = log[g + 1]
         st.dataframe(
             [{"No": i + 1, "Asal": source_label(g + 1, i),
@@ -515,9 +485,10 @@ else:
 
 with t7:
     st.caption("Slide 21  |  kode: if f[b] <= tol")
+    st.markdown("**Rumus:**")
+    st.latex(r"f_{terbaik} \le \text{batas berhenti} \;\Rightarrow\; \text{berhenti, jika tidak lanjut ke generasi berikutnya}")
     best_f = float(hist[g]["Best f(x,y)"])
-    ok = best_f <= tol_used
-    if ok:
+    if best_f <= tol_used:
         decision = "BERHENTI: f terbaik sudah di bawah atau sama dengan batas."
     elif g == last_gen:
         decision = f"BERHENTI: mencapai batas pengaman {MAX_GEN} generasi."
@@ -525,7 +496,6 @@ with t7:
         decision = f"LANJUT ke generasi {g + 1} (ulang dari langkah 2 dengan populasi baru)."
     st.dataframe(
         [{"Generasi": g, "f terbaik": f"{best_f:.5f}", "Batas berhenti": f"{tol_used:g}",
-          "Hitung": f"{best_f:.5f} <= {tol_used:g} ? " + ("ya" if ok else "tidak"),
           "Keputusan": decision}],
         width="stretch", hide_index=True)
 
