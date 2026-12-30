@@ -72,7 +72,7 @@ st.markdown(
 
 
 N_BITS = 8
-LO, HI = 0.0, float(2**N_BITS - 1)
+LO, HI = -10.0, 10.0
 MAX_GEN = 500
 
 
@@ -255,13 +255,14 @@ with st.sidebar:
     n_bits = N_BITS
     st.markdown(f"**Bit per variabel:** {N_BITS}")
     lo, hi = LO, HI
+    st.markdown(f"**Rentang x dan y:** {LO:g} sampai {HI:g}")
     st.markdown("**Metode seleksi:** Roulette wheel")
     st.markdown("**Metode crossover:** One point")
     pc = st.slider("Probabilitas crossover (pc)", 0.0, 1.0, 0.8, 0.05)
     L = 2 * n_bits
     pm = st.slider("Probabilitas mutasi per bit (pm)", 0.0, 0.2, round(1 / L, 3), 0.001, format="%.3f")
     elite = st.slider("Jumlah elitisme", 0, 10, 1)
-    tol = st.number_input("Berhenti jika f(x,y) ≤", value=1e-2, format="%.0e")
+    tol = st.number_input("Berhenti jika f(x,y) ≤", value=1e-3, format="%.0e")
     seed = st.number_input("Random seed", value=42, step=1)
 
 
@@ -287,16 +288,16 @@ best = hist[-1]
 
 c1, c2, c3, c4 = st.columns(4)
 with c1:
-    metric("Best x", f"{best['Best x']:.0f}")
+    metric("Best x", f"{best['Best x']:.4f}")
 with c2:
-    metric("Best y", f"{best['Best y']:.0f}", blue=True)
+    metric("Best y", f"{best['Best y']:.4f}", blue=True)
 with c3:
     metric("f(x, y)", f"{best['Best f(x,y)']:.3e}")
 with c4:
     metric("Generasi berjalan", f"{int(best['Generasi'])}", blue=True)
 
 st.caption("x = 1 dan y = 3. Selisih terhadap hasil GA: "
-           f"|Δx| = {abs(best['Best x'] - 1):.0f}, |Δy| = {abs(best['Best y'] - 3):.0f}")
+           f"|Δx| = {abs(best['Best x'] - 1):.4f}, |Δy| = {abs(best['Best y'] - 3):.4f}")
 
 st.subheader("Konvergensi")
 col_a, col_b = st.columns(2)
@@ -358,13 +359,15 @@ with t1:
 
 with t2:
     st.markdown("**Rumus:**")
-    st.latex(r"x = B_x \qquad y = B_y")
+    st.latex(r"x = x_{min} + \frac{x_{max} - x_{min}}{2^{n} - 1} \, B_x")
+    st.latex(r"y = y_{min} + \frac{y_{max} - y_{min}}{2^{n} - 1} \, B_y")
     st.latex(r"f(x,y) = (x + 2y - 7)^2 + (2x + y - 5)^2")
     st.latex(r"\text{fitness} = \frac{1}{1 + f(x,y)}")
-    st.caption(f"B = nilai desimal dari bit, n = {nb} bit per variabel (0 sampai {2**nb - 1}). f kecil berarti fitness besar.")
+    st.caption(f"B = nilai desimal dari bit (0 sampai {2**nb - 1}), n = {nb} bit per variabel. x dan y berada di rentang {lo_r:g} sampai {hi_r:g}. f kecil berarti fitness besar.")
     st.dataframe(
         [{"No": i + 1, "Bit x": gx(E["pop"][i]), "Bit y": gy(E["pop"][i]),
-          "x": int(round(float(E["x"][i]))), "y": int(round(float(E["y"][i]))),
+          "B x": int(gx(E["pop"][i]), 2), "B y": int(gy(E["pop"][i]), 2),
+          "x": round(float(E["x"][i]), 4), "y": round(float(E["y"][i]), 4),
           "f(x,y)": round(float(E["f"][i]), 5), "Fitness": round(float(E["fit"][i]), 5)}
          for i in range(len(E["pop"]))],
         width="stretch", hide_index=True)
