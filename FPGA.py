@@ -7,14 +7,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-#COLOR PALLETTE
 IBIS = "#fbceb7"
 BUNNY = "#ffe7ff"
 CHANGELING = "#f4adcf"
 PARIS_PINK = "#d86d9c"
 INDIGO = "#a4a2cc"
 MAUVE = "#a76e9c"
-CARD = "#FFF6FF"   
+CARD = "#FFF6FF"
 INK = "#3D1F3A"
 
 for _k, _v in {
@@ -41,7 +40,6 @@ st.markdown(
     .stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp div,
     [data-testid="stSidebar"] * {{ color: {INK}; }}
     h1, h2, h3, h4 {{ color: {INK}; font-family: Georgia, 'Times New Roman', serif; }}
-    /* input, selectbox, number input */
     [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="base-input"],
     .stNumberInput input {{ background-color: {CARD} !important; color: {INK} !important; }}
     [data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background-color: {CARD} !important; color: {INK} !important; }}
@@ -73,21 +71,17 @@ st.markdown(
 )
 
 
-N_BITS = 4  #JUMLAH BIT PER VARIABEL (X, Y) 
-LO, HI = 0.0, float(2**N_BITS - 1)  
-MAX_GEN = 500  #GENERASI MAKSIMAL
+N_BITS = 8
+LO, HI = 0.0, float(2**N_BITS - 1)
+MAX_GEN = 500
 
 
-#LOGIKA GA
-#RUMUS PERSAMAAN
 def objective(x, y):
     return (x + 2 * y - 7) ** 2 + (2 * x + y - 5) ** 2
 
-#RUMUS FITNESS
 def fitness_fn(x, y):
     return 1.0 / (1.0 + objective(x, y))
 
-#UBAH BIT JADI DESIMAL
 def decode(pop, n_bits, lo, hi):
     weights = 2 ** np.arange(n_bits - 1, -1, -1)
     max_int = 2**n_bits - 1
@@ -97,12 +91,10 @@ def decode(pop, n_bits, lo, hi):
     y = lo + (hi - lo) * yi / max_int
     return x, y
 
-#RUMUS PELUANG ROULETTE 
 def roulette(fit, n, rng):
     p = fit / fit.sum()
     return rng.choice(len(fit), size=n, p=p)
 
-#CROSSOVER
 def crossover(p1, p2, pc, rng):
     c1, c2 = p1.copy(), p2.copy()
     if rng.random() >= pc:
@@ -111,18 +103,15 @@ def crossover(p1, p2, pc, rng):
     c1[cut:], c2[cut:] = p2[cut:], p1[cut:]
     return c1, c2, f"one point, titik potong setelah bit ke-{cut}", cut
 
-#MUTASI
 def mutate(chrom, pm, rng):
     flip = rng.random(len(chrom)) < pm
     chrom[flip] ^= 1
     return chrom, [int(i) + 1 for i in np.where(flip)[0]]
 
-#PISAHIN X Y
 def split_bits(c, n_bits):
     t = "".join(str(int(v)) for v in c)
     return t[:n_bits], t[n_bits:]
 
-#REPLACEMENT
 def run_ga(pop_size, n_bits, lo, hi, pc, pm, elite, seed, tol):
     rng = np.random.default_rng(seed)
     L = 2 * n_bits
@@ -152,10 +141,8 @@ def run_ga(pop_size, n_bits, lo, hi, pc, pm, elite, seed, tol):
         if f[b] <= tol or gen == MAX_GEN:
             break
 
-        #ELIT
         new_pop = [pop[i].copy() for i in order[:elite]]
 
-        #SELEKSI + CROSSOVER + MUTASI
         n_need = pop_size - elite
         n_pairs = (n_need + 1) // 2
         ia = roulette(fit, n_pairs, rng)
@@ -180,7 +167,6 @@ def run_ga(pop_size, n_bits, lo, hi, pc, pm, elite, seed, tol):
     return history, snapshots, (final_x, final_y), log
 
 
-#PLOT GRAFIK
 def col(hist, key):
     return np.array([h[key] for h in hist])
 
@@ -253,7 +239,6 @@ def metric(label, value, blue=False):
     )
 
 
-#UI
 st.markdown(
     """
     <div class="hero">
@@ -332,7 +317,6 @@ st.caption(f"Generasi {g} dari {last_gen}. Satu kromosom = {2 * nb} bit, dipisah
 
 
 def source_label(gen_idx, i):
-    """Asal individu No i+1 di generasi gen_idx (hasil replacement generasi sebelumnya)."""
     prev = log[gen_idx - 1]
     if i < len(prev["elite"]):
         return f"elit dari generasi {gen_idx - 1} (No {prev['elite'][i] + 1})"
@@ -354,7 +338,6 @@ def gy(c):
 
 
 def flip_label(pos):
-    """Posisi bit 1..8 -> 'x3' atau 'y2' (bit ke-3 milik x, bit ke-2 milik y)."""
     return f"x{pos}" if pos <= nb else f"y{pos - nb}"
 
 
